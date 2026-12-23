@@ -69,6 +69,7 @@ export const dropOf = ({ tape, ...thing }, week) => ({
   ai: aiName(tape.ai),
   slug: tape.slug,
   asked: textOf(thing, tape.slug),
+  before: tape.word,
   total: tape.total,
   names: tape.names,
   words: thing.words.map((w) => ({ ...w, asked: textOf(thing, w.slug) })),
@@ -78,10 +79,10 @@ export const hungNames = ({ names }, word) => [
   ...names.map((name, i) => nameTag(name, word && (word.kept.includes(i) ? 'kept' : 'fell'))),
   ...(word?.fresh || []).map((name, i) => nameTag(name, 'new', i)),
 ];
-/** 어느 한마디를 눌러도 맞는 제목 두 줄. 가장 적게 떨어지는 한마디를 기준으로 적는다. */
-export function headline(name, { total, words }) {
+/** 어느 한마디를 눌러도 맞는 제목 두 줄. 가장 적게 떨어지는 한마디를 기준으로 적는다. 조건이 있는 질문의 답이면 그 조건까지 적는다. */
+export function headline(name, { total, words, before }) {
   const least = total - Math.max(...words.map((w) => w.left));
-  const first = `AI가 추천한 ${name} ${countWord(total)},`;
+  const first = `${before ? wordedName(before, name) : `AI가 추천한 ${name}`} ${countWord(total)},`;
   if (least === total) return [first, '한마디면 모두 떨어져요'];
   if (least >= total / 2) return [first, `한마디면 ${josa(countWord(least), '은', '는')} 떨어져요`];
   return [first, '한마디에 몇이 남을까요?'];
@@ -143,7 +144,8 @@ export function wordsView(thing, root, first) {
     (w, i) =>
       `<li><a class="word" href="${wordUrl(root, w.slug)}"${i === first ? ' aria-current="true"' : ''}>${esc(w.word)}</a></li>`,
   );
-  return `<div class="words" id="words"><p>내 사정 한마디를 눌러 보세요</p><button type="button" class="line" id="share">결과 보내기</button>
+  const instead = thing.tape.word ? `‘${esc(thing.tape.word)}’ 대신 ` : '';
+  return `<div class="words" id="words"><p>${instead}내 사정 한마디를 눌러 보세요</p><button type="button" class="line" id="share">결과 보내기</button>
 <ul>${chips.join('')}<li><button type="button" class="own" id="own">직접 적기</button></li></ul></div>`;
 }
 export const wordUrl = (root, slug) => `${root}q/${slug}/`;

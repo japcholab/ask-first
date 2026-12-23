@@ -36,6 +36,7 @@ export function dropsHow({ left, again }, week) {
   const { word, plain, questions, things } = left;
   return `<section class="part" id="drops"><h2>떨어진 이름은 이렇게 셌어요</h2>
 <p>같은 물건을 물은 질문끼리 짝을 지었어요. “가성비 좋은 유모차는?”처럼 조건이 없는 질문의 답에서 이름을 꺼내, “쌍둥이 유모차 추천해 줘”처럼 한마디를 더한 질문의 답에도 있는지 찾아요. 같은 AI가 같은 주에 한 답끼리만 견줘요. 물건 ${things}가지, 한마디를 더한 질문 ${questions}개, 이름 ${num(word.names)}개예요. ${weekTag(week)}</p>
+<p>줄자에 건 답이 “대용량 에어프라이어 추천해 줘”처럼 이미 조건이 있는 질문의 답이면, 그 조건 대신 다른 한마디로 물은 답과 견줘요. 이런 답은 위의 수에 넣지 않았어요.</p>
 <h3>남았다고 넉넉하게 셌어요</h3><p>한글과 영문으로 다르게 적은 이름, 모델 번호만 다른 이름, 목록에는 없고 글에만 나온 이름도 남은 것으로 쳤어요. 그래서 실제로는 더 떨어질 수 있어요.</p>
 <h3>한마디 때문에만 떨어지는 것은 아니에요</h3><p>같은 질문을 일주일 뒤에 그대로 해도 100개 중 ${per100(again)}개만 남아요. ‘가성비 좋은’을 ‘가장 좋은’처럼 말만 바꿔도 ${per100(plain)}개만 남고, 내 사정 한마디를 더하면 ${per100(word)}개예요. 떨어진 물건이 나쁘다는 뜻도, 적고 물으면 추천이 꼭 더 맞는다는 뜻도 아니에요. 방금 받은 이름을 그대로 믿기 전에 사정부터 적어 보라는 뜻이에요.</p>
 <h3>싣지 않은 것</h3><p>이름은 물건마다 AI 한 곳이 댄 것만 실었어요. 순위와 점수, 답의 원문은 싣지 않았어요. 누르면 GenRank.com의 그 질문에서 전체를 읽을 수 있어요.</p></section>`;
@@ -44,22 +45,22 @@ export function dropsHow({ left, again }, week) {
 const POPULAR = [
   '선크림',
   '청소기',
-  '노트북',
-  '강아지 사료',
-  '에어프라이어',
-  '향수',
-  '커피머신',
-  '카시트',
   '러닝화',
-  '영양제',
+  '강아지 사료',
+  '커피머신',
+  '스마트폰',
+  '매트리스',
+  'TV',
   '와인',
   '캐리어',
+  '공기청정기',
+  '이어폰',
 ];
 /** 이름이 가장 많이 떨어지는 한마디. 같으면 짧은 말을 고른다. */
 const sharpest = ({ words }) => [...words].sort((a, b) => a.left - b.left || a.word.length - b.word.length)[0];
 /** 많이 찾는 물건마다 이름이 가장 많이 떨어지는 한마디 하나씩. */
 export function tryView(things, root) {
-  const cards = POPULAR.map((name) => things.find((t) => t.name === name && t.words.length))
+  const cards = POPULAR.map((name) => things.find((t) => t.name === name && t.words.length && !t.tape.word))
     .filter(Boolean)
     .map((thing) => {
       const { slug, word, left } = sharpest(thing);
@@ -79,7 +80,7 @@ export function wordsTable(thing, week, root) {
       `<li><a href="${wordUrl(root, w.slug)}"><b class="hand">${esc(w.word)}</b> ${fellOf(tape.total, w.left)} 떨어짐</a><a class="up" href="${questionUrl(w.slug)}">그 질문 읽기</a></li>`,
   );
   return `<section class="part" id="each"><h2>${esc(thing.name)}, 한마디마다 남는 이름이 달라요</h2>
-<p>${askLink(tape.slug, textOf(thing, tape.slug))}에 ${josa(aiName(tape.ai), '이', '가')} 댄 이름 ${josa(countWord(tape.total), '을', '를')} 한마디를 더한 질문의 답에서 찾아봤어요. ${weekTag(week)}</p>
+<p>${askLink(tape.slug, textOf(thing, tape.slug))}에 ${josa(aiName(tape.ai), '이', '가')} 댄 이름 ${josa(countWord(tape.total), '을', '를')} 한마디를 ${tape.word ? '바꾼' : '더한'} 질문의 답에서 찾아봤어요. ${weekTag(week)}</p>
 <ul class="fresh">${rows.join('')}</ul></section>`;
 }
 

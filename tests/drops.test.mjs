@@ -68,6 +68,7 @@ test('같은 AI가 같은 물건을 두고 한 답끼리만 견준다', () => {
 test('한마디를 더한 답에 없는 이름이 떨어지고 새 이름이 걸린다', () => {
   const { tape: hung, words } = countDrops(tape, askedWith(stroller, questions));
   assert.equal(hung.total, 4);
+  assert.equal(hung.word, '', '조건 없이 물은 답');
   assert.equal(words.length, 1);
   const [{ word, left, kept, fresh }] = words;
   assert.equal(word, '쌍둥이');
@@ -115,6 +116,7 @@ test('제목은 어느 한마디를 눌러도 맞는 수를 적는다', () => {
   assert.deepEqual(headline('유모차', drop(4, 0, 1)), ['AI가 추천한 유모차 넷,', '한마디면 셋은 떨어져요']);
   assert.deepEqual(headline('선크림', drop(6, 0, 0)), ['AI가 추천한 선크림 여섯,', '한마디면 모두 떨어져요']);
   assert.equal(headline('노트북', drop(7, 0, 4))[1], '한마디에 몇이 남을까요?');
+  assert.equal(headline('에어프라이어', { ...drop(6, 0), before: '대용량' })[0], '대용량 에어프라이어 여섯,');
 });
 test('결과는 이름 전체로 센다', () => {
   assert.match(verdict({ word: '쌍둥이', total: 4, left: 1 }), /넷 중 <b>셋이 떨어졌어요/);

@@ -54,7 +54,7 @@ const pages = [
       thing,
       first,
       lines: wordHeadline(thing.name, dropOf(thing, week), word),
-      line: `그냥 ${esc(thing.name)} 말고, ‘${esc(word.word)}’까지 적고 물어보세요.`,
+      line: `물어보기 전에 ‘${esc(word.word)}’까지 적어 보세요.`,
     })),
   ),
 ];

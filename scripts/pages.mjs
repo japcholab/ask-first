@@ -203,7 +203,8 @@ export function wordPage({ week, thing, word, things, urlOf, site, ogOf }) {
     .map(([, name]) => name)
     .join(', ');
   const url = `${site}/q/${word.slug}/`;
-  const title = `${full} 추천: 그냥 물었을 때의 ${stays} | ${NAME}`;
+  const before = thing.tape.word ? wordedName(thing.tape.word, thing.name) : `그냥 ${thing.name}`;
+  const title = `${full} 추천: ${thing.tape.word ? josa(before, '을', '를') : '그냥'} 물었을 때의 ${stays} | ${NAME}`;
   const answer = `“${textOf(thing, slug)}”에 ${josa(aiName(ai), '이', '가')} 댄 이름 ${countWord(total)} 가운데 “${textOf(thing, word.slug)}”의 답에도 있는 것은 ${word.left ? countWord(word.left) : '없어요'}${word.left ? '예요' : ''}. 새로 댄 이름은 ${fresh} 등이에요.`;
   const desc = `${answer} ${weekLabel(week)} GenRank.com 측정.`;
   const ld = {
@@ -213,7 +214,7 @@ export function wordPage({ week, thing, word, things, urlOf, site, ogOf }) {
     mainEntity: [
       {
         '@type': 'Question',
-        name: `AI에게 ${josa(full, '을', '를')} 물으면 그냥 ${josa(thing.name, '을', '를')} 물었을 때와 추천이 달라지나요?`,
+        name: `AI에게 ${josa(full, '을', '를')} 물으면 ${josa(before, '을', '를')} 물었을 때와 추천이 달라지나요?`,
         acceptedAnswer: { '@type': 'Answer', text: desc },
       },
     ],

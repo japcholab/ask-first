@@ -51,10 +51,12 @@ function freshNames(answer, base, end, keptSpots) {
 }
 /**
  * 줄자에 건 답(tape)과 한마디씩 더한 답을 견준다.
+ * tape.word는 줄자에 건 답의 질문에 이미 들어 있던 조건이다. 빈 글이면 조건 없이 물은 답이다.
  * left는 답에 나온 이름 가운데 남은 수, kept는 줄자에 건 이름 가운데 남은 것의 순서, fresh는 새 이름이다.
  */
 export function countDrops({ all, ...tape }, asked) {
-  const base = answerOf(asked.find((a) => a.slug === tape.slug)?.q || { responses: [] }, tape.ai);
+  const from = asked.find((a) => a.slug === tape.slug);
+  const base = from && answerOf(from.q, tape.ai);
   const others = base
     ? comparable(asked, tape.slug, tape.ai).map((other) => {
         const answer = answerOf(other.q, tape.ai);
@@ -81,7 +83,7 @@ export function countDrops({ all, ...tape }, asked) {
     })
     .filter((d) => d.fresh.length)
     .sort((a, b) => a.word.length - b.word.length || a.left - b.left);
-  return { tape: { ...tape, names, total: all.length }, words };
+  return { tape: { ...tape, word: from?.word || '', names, total: all.length }, words };
 }
 
 /** 이 질문에 이 AI가 댄 이름. 지난주 답과 견줄 때 쓴다. */
