@@ -1,0 +1,81 @@
+// 지은 쪽: 쪽마다 제목·설명·공유 그림이 다른지, 주소가 열리는지, 출처와 측정 주가 있는지, 답 원문이 새어 나가지 않는지.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import test from 'node:test';
+import { load } from '../scripts/data.mjs';
+import { questionUrl, rowsOf, weekLabel } from '../src/view.js';
+
+const OUT = process.env.OUT_DIR || 'dist';
+const { week, data, things } = load();
+const read = (path) => readFileSync(`${OUT}/${path}`, 'utf8');
+const sitemap = read('sitemap.xml');
+const site = sitemap.match(/<loc>(.*?)\/<\/loc>/)[1];
+const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(([, url]) => url.slice(site.length + 1));
+const pages = paths.map((path) => ({ path, html: read(`${path}index.html`) }));
+const inHead = (html, re) => html.match(re)?.[1];
+const TITLE = /<title>(.*?)<\/title>/;
+const DESC = /<meta name="description" content="(.*?)">/;
+const IMAGE = /<meta property="og:image" content="(.*?)">/;
+const CANONICAL = /<link rel="canonical" href="(.*?)">/;
+
+test('물건마다, 그리고 받은 답 재기·파는 사람·잰 법이 따로 열린다', () => {
+  assert.equal(paths.length, things.length + 4);
+  for (const thing of things) assert.ok(paths.includes(`${thing.slug}/`), thing.name);
+});
+test('쪽마다 제목, 설명, 공유 그림, 대표 주소가 다르다', () => {
+  for (const re of [TITLE, DESC, IMAGE, CANONICAL]) {
+    const values = pages.map(({ html }) => inHead(html, re));
+    assert.ok(values.every(Boolean), String(re));
+    assert.equal(new Set(values).size, pages.length, String(re));
+  }
+  for (const { path, html } of pages) assert.equal(inHead(html, CANONICAL), `${site}/${path}`);
+});
+test('공유 그림이 실제로 있다', () => {
+  for (const { html } of pages) {
+    const file = inHead(html, IMAGE).slice(site.length + 1);
+    assert.ok(existsSync(`${OUT}/${file}`), file);
+  }
+});
+test('쪽마다 출처와 측정 주를 적고, 검색을 막지 않는다', () => {
+  for (const { path, html } of pages) {
+    assert.match(html, /출처: <a href="https:\/\/www\.genrank\.com/, path);
+    assert.ok(html.includes(weekLabel(week)), path);
+    assert.doesNotMatch(html, /noindex/, path);
+  }
+  assert.match(read('404.html'), /noindex/);
+});
+test('치수표는 스크립트 없이도 첫 HTML에 있고, 횟수마다 그 GenRank.com 질문이 열린다', () => {
+  for (const thing of things) {
+    const html = read(`${thing.slug}/index.html`);
+    for (const f of rowsOf(thing)) {
+      assert.ok(html.includes(`${thing.asked}번 중 ${f.n}번</a>`), `${thing.name} ${f.label}`);
+      if (f.quote)
+        assert.ok(
+          html.includes(`<a class="cnt" href="${questionUrl(f.quote.slug)}">`),
+          `${thing.name} ${f.label} 링크`,
+        );
+    }
+  }
+});
+test('안쪽 링크는 모두 열린다', () => {
+  for (const { path, html } of pages)
+    for (const [, href] of html.matchAll(/href="(\.{1,2}\/[^"#]*)"/g)) {
+      const target = new URL(href, `http://x/${path}`).pathname.slice(1);
+      assert.ok(existsSync(`${OUT}/${target}${/\/$|^$/.test(target) ? 'index.html' : ''}`), `${path} → ${href}`);
+    }
+});
+test('저장소에 두는 자료에는 답 원문이 없다', () => {
+  const LONGEST = 125;
+  const strings = [];
+  JSON.stringify(data, (key, value) => {
+    if (typeof value === 'string') strings.push(value);
+    return value;
+  });
+  assert.ok(Math.max(...strings.map((s) => s.length)) <= LONGEST);
+  assert.match(readFileSync('.gitignore', 'utf8'), /^data\/raw\/$/m);
+  for (const file of readdirSync('data/asked'))
+    assert.doesNotMatch(readFileSync(`data/asked/${file}`, 'utf8'), /[가-힣]/, '질문마다 칸의 이름만 둔다');
+});
+test('화면의 글에 이모지가 없다', () => {
+  for (const { path, html } of pages) assert.doesNotMatch(html, /\p{Extended_Pictographic}/u, path);
+});
