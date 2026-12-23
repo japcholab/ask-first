@@ -2,7 +2,7 @@
   "name": "ask-first",
   "private": true,
   "type": "module",
-  "description": "AI가 추천 끝에 되묻는 것을 먼저 적어 두는 치수표",
+  "description": "AI가 추천한 이름이 내 사정 한마디에 얼마나 떨어지는지 보고, 먼저 적어 다시 물어보는 줄자",
   "scripts": {
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
