@@ -2,7 +2,7 @@
 
 **AI가 추천을 다 하고 맨 끝에 가서 되묻는 것을, 물어보기 전에 먼저 적는 치수표입니다. 물건 194가지에서 AI가 실제로 되물은 말을 세어 만들었습니다.**
 
-**써 보기: https://japcholab.github.io/ask-first/**
+**써 보기: https://japcholab.github.io/ask-first/** · [64초 시연 영상](https://www.youtube.com/watch?v=hofm_A1afQw)
 
 ![왼쪽부터 줄자가 나온 첫 화면, 줄자를 올려 편 치수표, AI가 물은 말, 다시 왔을 때 걸려 있는 치수표](docs/phone.png)
 
