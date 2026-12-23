@@ -3,12 +3,12 @@ const LATE = 70;
 const SAID_MAX = 120;
 const SAID_SHORT = 46;
 const NAMES_SHOWN = 6;
-const NAME_GAP = 6;
+const NAME_GAP = 8;
 const FIRST_NAME = 5;
 const LAST_NAME_GAP = 9; // 줄자에서 글자가 겹치지 않는 사이
 const TOP_FIELDS = 3;
 const WORD_LONG = 16;
-const NOT_SOLD = /TV Plus$/; // TV에 딸린 무료 채널. 사는 물건이 아니다.
+const NOT_SHOWN = /TV Plus$|[\u3400-\u9fff]/; // TV에 딸린 무료 채널은 사는 물건이 아니고, 한자로 적힌 이름은 읽을 수 없다.
 
 export const cleanText = (s) =>
   s
@@ -31,7 +31,7 @@ function extraWords(question, name) {
 }
 function shownNames({ names, at }) {
   const inside = names.filter(
-    ([spot, name]) => spot >= FIRST_NAME && spot <= at - LAST_NAME_GAP && !NOT_SOLD.test(name),
+    ([spot, name]) => spot >= FIRST_NAME && spot <= at - LAST_NAME_GAP && !NOT_SHOWN.test(name),
   );
   return inside.reduce((out, name) => {
     const fits = out.length < NAMES_SHOWN && (!out.length || name[0] - out.at(-1)[0] >= NAME_GAP);

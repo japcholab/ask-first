@@ -82,7 +82,9 @@ function measure() {
       !e.closest('.birth input, .say') &&
       e.type !== 'month',
   );
+  const names = [...root.querySelectorAll('.names li span')].filter(shown).map((e) => e.getBoundingClientRect());
   return {
+    piled: names.filter((r, i) => i && r.top < names[i - 1].bottom - 1).length,
     over: document.documentElement.scrollWidth - innerWidth,
     font: least(texts, (e) => parseFloat(style(e).fontSize)),
     tap: least(taps, (e) => Math.round(e.getBoundingClientRect().height)),
@@ -127,7 +129,7 @@ await share(SIZES, SIZES.length, async ([width, height]) => {
 await browser.close();
 const order = SCREENS.map(([name]) => name);
 rows.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name) || a.width - b.width);
-const passes = (r) => r.over <= 0 && r.font.v >= LIMIT.font && r.tap.v >= LIMIT.tap && r.contrast.v >= LIMIT.contrast;
+const passes = (r) => r.over <= 0 && !r.piled && r.font.v >= LIMIT.font && r.tap.v >= LIMIT.tap && r.contrast.v >= LIMIT.contrast;
 const failed = rows.filter((r) => !passes(r));
 
 mkdirSync('docs', { recursive: true });
@@ -135,7 +137,7 @@ writeFileSync(
   'docs/phone.md',
   `# 휴대폰에서 잰 값
 
-\`npm run phone\`이 화면 ${SCREENS.length}가지를 휴대폰 폭 ${SIZES.length}가지로 열어 잰 값입니다. 접어 둔 목록도 모두 펼치고 쟀습니다. 기준은 옆으로 넘침 0px, 글자 ${LIMIT.font}px 이상, 누르는 자리 높이 ${LIMIT.tap}px 이상, 글자 대비 ${LIMIT.contrast}:1 이상입니다. ${rows.length}칸 중 **${rows.length - failed.length}칸이 통과**했습니다. 문장 속 링크는 WCAG 2.5.8의 예외라 누르는 자리에서 뺐습니다.
+\`npm run phone\`이 화면 ${SCREENS.length}가지를 휴대폰 폭 ${SIZES.length}가지로 열어 잰 값입니다. 접어 둔 목록도 모두 펼치고 쟀습니다. 기준은 옆으로 넘침 0px, 줄자에 걸린 이름끼리 겹침 0개, 글자 ${LIMIT.font}px 이상, 누르는 자리 높이 ${LIMIT.tap}px 이상, 글자 대비 ${LIMIT.contrast}:1 이상입니다. ${rows.length}칸 중 **${rows.length - failed.length}칸이 통과**했습니다. 문장 속 링크는 WCAG 2.5.8의 예외라 누르는 자리에서 뺐습니다.
 
 ![왼쪽부터 줄자가 나온 첫 화면, 편 치수표, AI가 물은 말, 다시 왔을 때](phone.png)
 
