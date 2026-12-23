@@ -1,0 +1,19 @@
+{
+  "name": "ask-first",
+  "private": true,
+  "type": "module",
+  "description": "AI가 추천 끝에 되묻는 것을 먼저 적어 두는 치수표",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node scripts/build.mjs && node --test \"tests/*.test.mjs\"",
+    "fetch": "node --env-file-if-exists=.env scripts/fetch.mjs",
+    "fetch:past": "node --env-file-if-exists=.env scripts/fetch-past.mjs",
+    "count": "node scripts/count.mjs",
+    "words": "node scripts/words.mjs",
+    "og": "node scripts/og.mjs",
+    "phone": "node scripts/phone-check.mjs",
+    "states": "node scripts/states.mjs"
+  },
+  "engines": { "node": ">=24" }
+}
