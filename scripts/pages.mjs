@@ -2,6 +2,7 @@
 import { AIS, aiName } from '../src/ais.js';
 import { EMPTY } from '../src/messages.js';
 import {
+  askersOf,
   countWord,
   dropOf,
   esc,
@@ -30,6 +31,7 @@ import {
   leftView,
   naverView,
   per100,
+  sellerNudge,
   shelfList,
   shelfView,
   toldView,
@@ -117,6 +119,7 @@ export function homePage({ week, data, before, again, thing, things, urlOf, site
     thing: thing.name,
     week,
     root: './',
+    home: urlOf(thing.name),
     drop: dropOf(thing, week),
     again: thing.again,
     stays: true,
@@ -133,9 +136,9 @@ ${bodyTag(thing)}<div class="cloth">${top('./', '다른 물건 고르기')}<main
 <section class="part" id="rail" hidden><h2>걸어 둔 치수표</h2><p>누르면 적어 둔 채로 펴져요. 새 측정이 나오면 그 사이에 떨어진 이름을 여기에 적어 드려요.</p><ul class="rail"></ul></section>
 <section class="part" id="keep" hidden><h2>내 치수</h2><p>물건이 바뀌어도 그대로인 것이에요. 다음 치수표에는 처음부터 적혀 있어요. 이 기기에만 있어요.</p><ul class="keep"></ul><button type="button" class="line" id="wipe">모두 지우기</button></section>
 ${tryView(things, week, './')}
+${changedView(things, fresh, week, lastWeek, urlOf)}
 ${leftView({ left: data.left, again }, week, './')}
 ${lateView(data, before, week)}
-${changedView(things, fresh, week, lastWeek, urlOf)}
 </div>
 ${footer('./', week)}${shelf(things, urlOf, thing.name)}${scripts(page, './')}`;
 }
@@ -159,7 +162,7 @@ export function thingPage({ week, thing, things, urlOf, site, ogOf }) {
         .map((w) => `‘${w.word}’`)
         .join(', ')} 같은 한마디로 떨어뜨려 보세요. `
     : '';
-  const desc = `${dropping}AI ${Object.keys(thing.ais).length}곳이 ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. ${counts}. 먼저 적고 한 번에 물어보세요. ${weekLabel(week)} GenRank.com 측정.`;
+  const desc = `${dropping}${askersOf(thing)} ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. ${counts}. 먼저 적고 한 번에 물어보세요. ${weekLabel(week)} GenRank.com 측정.`;
   const answer = `${rows.map((f) => `${f.label}(${thing.asked}번 중 ${f.n}번)`).join(', ')}. AI가 추천을 마친 뒤 되물은 것을 많은 순서로 센 것입니다.`;
   const ld = {
     '@context': 'https://schema.org',
@@ -177,7 +180,14 @@ export function thingPage({ week, thing, things, urlOf, site, ogOf }) {
     labels.length > 1 ? `${josa(labels[0], '과', '와')} ${josa(labels[1], '을', '를')}` : josa(labels[0], '을', '를');
   const kin = things.filter((t) => t.kind === thing.kind && t.name !== thing.name);
   const h1 = lines ? twoLines(lines) : `${esc(thing.name)}, AI는 끝에 가서<br>${esc(firstTwo)} 물어요`;
-  const page = { thing: thing.name, week, root: '../', drop: dropOf(thing, week), again: thing.again };
+  const page = {
+    thing: thing.name,
+    week,
+    root: '../',
+    home: urlOf(thing.name),
+    drop: dropOf(thing, week),
+    again: thing.again,
+  };
   return `${head({ title, desc, url, image: ogOf(thing.slug), root: '../', ld })}
 ${bodyTag(thing)}<div class="cloth">${top('../', '다른 물건 고르기')}<main>${table({ h1, thing, week, root: '../' })}</main></div>${edge}
 <div class="board">
@@ -185,6 +195,7 @@ ${wordsTable(thing, week, '../')}
 ${againView(thing, week)}
 ${quotesView(thing, week)}
 ${measureForm()}
+${sellerNudge(thing, labels, '../')}
 <section class="part"><h2>${esc(thing.kind)} 물건의 다른 줄자</h2>${shelfList(kin, urlOf)}</section>
 </div>
 ${footer('../', week)}${shelf(things, urlOf, thing.name)}${scripts(page, '../')}`;
@@ -198,14 +209,14 @@ export function wordPage({ week, thing, word, things, urlOf, site, ogOf }) {
   const full = wordedName(word.word, thing.name);
   const stays = word.left
     ? `이름 ${countWord(total)} 중 ${countWord(word.left)}만 남아요`
-    : `이름 ${josa(countWord(total), '이', '가')} 모두 바뀌어요`;
+    : `이름 ${josa(countWord(total), '이', '가')} 모두 떨어져요`;
   const fresh = word.fresh
     .slice(0, NAMES_TOLD)
     .map(([, name]) => name)
     .join(', ');
   const url = `${site}/q/${word.slug}/`;
-  const before = thing.tape.word ? wordedName(thing.tape.word, thing.name) : `그냥 ${thing.name}`;
-  const title = `${full} 추천: ${thing.tape.word ? josa(before, '을', '를') : '그냥'} 물었을 때의 ${stays} | ${NAME}`;
+  const before = thing.tape.word ? wordedName(thing.tape.word, thing.name) : `조건 없이 ${thing.name}`;
+  const title = `${full} 추천: ${thing.tape.word ? josa(before, '을', '를') : '조건 없이'} 물었을 때의 ${stays} | ${NAME}`;
   const answer = `“${textOf(thing, slug)}”에 ${josa(aiName(ai), '이', '가')} 댄 이름 ${countWord(total)} 가운데 “${textOf(thing, word.slug)}”의 답에도 있는 것은 ${word.left ? countWord(word.left) : '없어요'}${word.left ? '예요' : ''}. 새로 댄 이름은 ${fresh} 등이에요.`;
   const desc = `${answer} ${weekLabel(week)} GenRank.com 측정.`;
   const ld = {
@@ -221,7 +232,16 @@ export function wordPage({ week, thing, word, things, urlOf, site, ogOf }) {
     ],
   };
   const first = thing.words.indexOf(word);
-  const page = { thing: thing.name, week, root, drop: dropOf(thing, week), again: thing.again, first, stays: true };
+  const page = {
+    thing: thing.name,
+    week,
+    root,
+    home: urlOf(thing.name),
+    drop: dropOf(thing, week),
+    again: thing.again,
+    first,
+    stays: true,
+  };
   const h1 = twoLines(wordHeadline(thing.name, page.drop, word));
   return `${head({ title, desc, url, image: ogOf(`q/${word.slug}`, thing.slug), root, ld })}
 ${bodyTag(thing, word)}<div class="cloth">${top(root, '다른 물건 고르기')}<main>${table({ h1, thing, week, root, first })}</main></div>${edge}
@@ -231,7 +251,12 @@ ${wordsTable(thing, week, root)}
     .map((f) => `${esc(f.label)} ${f.n}번`)
     .join(
       ', ',
-    )}. AI ${Object.keys(thing.ais).length}곳이 ${thing.asked}번 되물은 말을 셌어요. ${weekTag(week)}</p><p><a href="${urlOf(thing.name)}">${esc(thing.name)} 줄자와 치수표 전체 보기</a></p></section>
+    )}. ${askersOf(thing)} ${thing.asked}번 되물은 말을 셌어요. ${weekTag(week)}</p><p><a href="${urlOf(thing.name)}">${esc(thing.name)} 줄자와 치수표 전체 보기</a></p></section>
+${sellerNudge(
+  thing,
+  rowsOf(thing).map((f) => f.label),
+  root,
+)}
 </div>
 ${footer(root, week)}${shelf(things, urlOf, thing.name)}${scripts(page, root)}`;
 }

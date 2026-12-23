@@ -43,6 +43,8 @@ export function setUpSeller({ root, copy, say }) {
   const text = $('#page-text', root);
   const pick = $('#seller-thing', root);
   const out = $('#seller-out', root);
+  const asked = decodeURIComponent(location.hash.slice(1)); // 물건 쪽에서 넘어오면 그 물건이 골라져 있다.
+  if (fields[asked]) pick.value = asked;
   $('#seller-go', root).addEventListener('click', () => {
     if (!text.value.trim()) {
       out.innerHTML = `<p class="note">${EMPTY.page}</p>`;

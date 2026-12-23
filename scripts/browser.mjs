@@ -16,8 +16,15 @@ export async function open(path = '/', options = PHONE, before = async () => {})
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
+/** 이 기기의 내일. 사러 가는 날의 전날에 다시 온 화면을 찍을 때 쓴다. */
+function tomorrow() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return [next.getFullYear(), next.getMonth() + 1, next.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+}
 const TAGS = {
   유모차: {
+    buy: tomorrow(),
     values: { word: '쌍둥이', budget: '20~30만 원대' },
     day: '2026-12-15',
     week: '2026-12-13',
@@ -32,7 +39,7 @@ const TAGS = {
     asks: ['budget', 'child', 'car', 'child-size', 'use'],
   },
 };
-/** 전에 치수표 두 장을 걸어 둔 사람이 다시 온 때. open의 before에 넣는다. */
+/** 전에 치수표 두 장을 걸어 둔 사람이, 유모차를 사러 가기 전날 다시 온 때. open의 before에 넣는다. */
 export const cameBack = (page) =>
   page.addInitScript(
     (saved) => localStorage.setItem('ask-first.v1', saved),

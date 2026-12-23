@@ -1,4 +1,4 @@
-// 한마디를 더하면 줄자의 이름이 떨어지는지 본다. 같은 AI가 같은 물건을 두고 한 두 답만 견준다.
+// 한마디를 더하면 줄자의 이름이 떨어지는지 본다. 같은 주에 같은 AI가 같은 물건을 두고 내놓은 답 두 편만 견준다.
 import { aiOf } from './ais.js';
 import { bodyLines } from './ask-back.js';
 import { nameSpots } from './read-answer.js';

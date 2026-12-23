@@ -1,5 +1,5 @@
 // 치수표와 줄자, 잰 결과의 HTML. 짓는 때(scripts/build.mjs)와 브라우저(src/app.js)가 같은 함수를 쓴다.
-import { aiName } from './ais.js';
+import { AIS, aiName } from './ais.js';
 import { kindById } from './kinds.js';
 import { EMPTY } from './messages.js';
 
@@ -9,6 +9,11 @@ export const questionUrl = (slug) => `https://www.genrank.com/ko-kr/q/${slug}`;
 /** 수나 인용이 어느 질문의 답에서 나왔는지. 누르면 GenRank.com의 그 질문이 열린다. */
 export const askLink = (slug, text) => `<a href="${questionUrl(slug)}">“${esc(text)}”</a>`;
 export const labelOf = (id) => kindById(id).label;
+/** 되물은 AI가 몇 곳인지. 'AI 6곳 가운데 4곳이' */
+export const askersOf = ({ ais }) => {
+  const n = Object.keys(ais).length;
+  return n === AIS.length ? `AI ${n}곳이 모두` : `AI ${AIS.length}곳 가운데 ${n}곳이`;
+};
 export const textOf = (thing, slug) => (thing.questions.find((q) => q.slug === slug) || thing.questions[0]).text;
 
 /** 2026-12-20 → 12월 20일 주 */
@@ -91,8 +96,8 @@ export function headline(name, { total, words, before }) {
 export function wordHeadline(name, { total }, { word, left }) {
   const asked = `${josa(wordedName(word, name), '을', '를')} 물으면`;
   if (left === total) return [asked, `추천 ${josa(countWord(total), '이', '가')} 그대로예요`];
-  if (!left) return [asked, `추천 ${josa(countWord(total), '이', '가')} 모두 바뀌어요`];
-  return [asked, `추천 ${countWord(total)} 중 ${josa(countWord(total - left), '이', '가')} 바뀌어요`];
+  if (!left) return [asked, `추천 ${josa(countWord(total), '이', '가')} 모두 떨어져요`];
+  return [asked, `추천 ${countWord(total)} 중 ${josa(countWord(total - left), '이', '가')} 떨어져요`];
 }
 /** 한마디를 물건 이름 앞에 붙인다. '흑맥주'처럼 이미 물건 이름으로 끝나는 말에는 붙이지 않는다. */
 export const wordedName = (word, name) => (!word || word.endsWith(name) ? word || name : `${word} ${name}`);
@@ -132,7 +137,7 @@ export function tapeView(thing, week, first) {
 <div class="view" id="view"><div class="roll" id="roll">
 <div class="tape" aria-hidden="true">${ticks.join('')}<b class="here" style="--at:${tape.at}">${tape.at}</b></div>
 <ol class="names" id="names" aria-label="AI가 추천한 이름">${hungNames(drop, word).join('')}</ol>
-<div class="end" style="--at:${tape.at}"><p class="ask${tape.said.length > SAID_SHORT ? ' long' : ''}"><small>답을 ${tape.at}% 읽어야 나오는 말</small>${markWords(tape.said, tape.words)}</p>
+<div class="end" style="--at:${tape.at}"><p class="ask${tape.said.length > SAID_SHORT ? ' long' : ''}"><small>답의 ${tape.at}%에서 AI가 되물은 말</small>${markWords(tape.said, tape.words)}</p>
 <div class="out" id="out" aria-live="polite">${word ? outView(drop, word) : ''}</div></div>
 <button class="tip" id="tip" type="button" aria-label="줄자 끝을 위로 올려 치수표 펴기"><i></i></button>
 </div></div>`;
@@ -179,6 +184,15 @@ const rowView = (
 ) => `<fieldset class="row" data-k="${field.k}" data-label="${esc(field.label)}"><legend>${esc(field.label)}</legend>
 <a class="cnt" href="${questionUrl(field.quote?.slug || thing.questions[0].slug)}">${thing.asked}번 중 ${field.n}번</a>
 <p class="val" aria-live="polite"></p><div class="ch">${inputsFor(field)}</div></fieldset>`;
+/** 사러 가는 날. 이름은 매주 바뀌므로 전날 저녁에 다시 열어 보게 한다. 이 물건의 지난주 이름이 그 이유가 된다. */
+function buyView({ again }) {
+  const gone = again ? again.total - again.left : 0;
+  const why = gone
+    ? `지난주 이름 ${again.left ? `${countWord(again.total)} 중 ${josa(countWord(gone), '은', '는')}` : `${josa(countWord(again.total), '이', '가')} 모두`} 이번 주 답에 없어요.`
+    : '이름은 새 측정이 나올 때마다 바뀔 수 있어요.';
+  return `<div class="buy"><h3>사러 가는 날</h3><p>${why} 사러 가기 전날 저녁 8시에 다시 보라고 달력에 적어 드려요.</p>
+<div class="ch"><input type="date" id="buy-day" aria-label="사러 가는 날"><button type="button" id="buy-go">달력에 알림 넣기</button></div></div>`;
+}
 /** 치수표. 칸과 보기와 횟수는 모두 AI가 되물은 말에서 센 것이다. */
 export function tagView(thing, week) {
   const rows = rowsOf(thing);
@@ -187,9 +201,10 @@ export function tagView(thing, week) {
     .slice(0, ROWS_SHOWN)
     .map((f) => `${esc(f.label)} ${f.n}번`);
   return `<section class="tag" id="tag" aria-label="${esc(thing.name)} 치수표"><h2>${esc(thing.name)} 치수표</h2>
-${thing.words.length ? '<p class="after">이름을 떨어뜨려 봤다면, 여기에 적고 다시 물어보세요.</p>\n' : ''}<p class="by">AI ${Object.keys(thing.ais).length}곳이 ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. 많이 물은 것부터예요. ${weekTag(week)}</p>
+${thing.words.length ? '<p class="after">AI가 끝에 묻는 것만 모았어요. 먼저 적고 물어보세요.</p>\n' : ''}<p class="by">${askersOf(thing)} ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. 많이 물은 것부터예요. ${weekTag(week)}</p>
 ${wordRow(thing)}${rows.map((f) => rowView(f, thing)).join('\n')}
 <button type="button" class="btn ask-around" id="ask-around">모르는 칸은 아는 사람에게 물어보기</button>
+${buyView(thing)}
 <p class="rest">${rare.length ? `드물게 묻는 것: ${rare.join(', ')}<br>` : ''}적은 것은 이 기기에만 남아요. 아이 나이나 집 크기처럼 그대로인 것은 다음 물건에도 적혀 있어요.</p>
 <button type="button" class="line" id="again">AI가 한 답의 줄자 다시 보기</button></section>`;
 }

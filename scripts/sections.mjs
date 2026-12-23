@@ -165,9 +165,15 @@ export function changedView(things, fresh, week, lastWeek, urlOf) {
   const newAsks = asks.length
     ? `<h3>AI가 새로 묻기 시작한 것</h3><ul class="fresh">${asks.join('')}</ul>`
     : '<p>AI가 새로 묻기 시작한 것은 없어요. 새 측정이 끝나면 여기에 적을게요.</p>';
-  return `<section class="part" id="fresh"><h2>이번 주에 달라진 것</h2>
-<p>${weekLabel(lastWeek)}와 ${weekLabel(week)}의 답을 견줬어요. 치수표를 걸어 두면 그 물건에서 달라진 것만 알려 드려요.</p>
-<h3>지난주 이름이 가장 많이 떨어진 물건</h3><ul class="fresh">${gone.join('')}</ul>${newAsks}</section>`;
+  return `<section class="part" id="fresh"><h2>이름은 가만히 있어도 매주 떨어져요</h2>
+<p>${weekLabel(lastWeek)}에 댄 이름이 ${weekLabel(week)}의 답에도 있는지 같은 질문으로 견줬어요. 치수표를 걸어 두면 그 물건에서 떨어진 이름만 알려 드려요.</p>
+<h3>이번 주에 가장 많이 떨어진 물건</h3><ul class="fresh">${gone.join('')}</ul>${newAsks}</section>`;
+}
+
+/** 떨어진 이름을 파는 사람에게: AI가 손님에게 묻는 것이 상세페이지에 적혀 있는지 보러 가는 길. */
+export function sellerNudge(thing, labels, root) {
+  return `<section class="part"><h2>${esc(josa(thing.name, '을', '를'))} 파는 분이라면</h2>
+<p>AI가 손님에게 묻는 ${josa(labels.map(esc).join(', '), '이', '가')} 상세페이지에 적혀 있는지 찾아 드려요. <a href="${root}seller/#${encodeURIComponent(thing.name)}">상세페이지에서 빠진 것 찾기</a></p></section>`;
 }
 
 const kindsIn = (things) => [...new Set(things.map((t) => t.kind))];

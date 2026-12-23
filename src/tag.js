@@ -3,13 +3,15 @@ import { AIS } from './ais.js';
 import { $, $$, copy, make, say } from './dom.js';
 import { BLOCKED, EMPTY } from './messages.js';
 import { askAroundLetter, letter, newAsks, shown, weekPassed } from './mine.js';
+import { calendarFile, daysUntil, remindAt, whenText } from './remind.js';
 import { setUpTape } from './tape.js';
 import { countWord, josa, wordedName } from './view.js';
 
 const WORD = 'word'; // 줄자에서 고른 한마디를 적는 첫 칸
 const OPEN_TITLE = '먼저 적고, 한 번에 물어보세요';
 const AFTER_FALL_MS = 950; // 이름이 다 떨어진 뒤에 버튼이 보이게 한다.
-/** page는 쪽에 든 자료: thing 물건, week 측정 주, again 지난주 이름이 남은 수, first 처음부터 떨어져 있는 한마디. */
+const KEEP_FILE_MS = 4000; // 달력 파일을 다 받을 때까지 지우지 않는다.
+/** page는 쪽에 든 자료: thing 물건, home 그 물건의 쪽 주소, week 측정 주, again 지난주 이름이 남은 수, first 처음부터 떨어져 있는 한마디. */
 export function setUpTag({ page, mine, day, wide }) {
   const name = page.thing;
   const rows = $$('.row');
@@ -149,6 +151,7 @@ export function setUpTag({ page, mine, day, wide }) {
     for (const row of added) row.classList.add('new');
     const gone = page.again && weekPassed(tag, page.week) ? page.again.total - page.again.left : 0;
     const news = [
+      tag?.buy && daysUntil(tag.buy, day) === 1 ? '내일은 사러 가는 날이에요.' : '',
       gone ? `걸어 둔 뒤로 이름 ${josa(countWord(gone), '이', '가')} 떨어졌어요.` : '',
       added.length ? `AI가 ${added.map(labelOf).join(', ')}도 묻기 시작했어요.` : '',
     ].filter(Boolean);
@@ -163,6 +166,38 @@ export function setUpTag({ page, mine, day, wide }) {
     else if (tag) tell('지난번에 적다 만 치수표예요. 이어서 적으면 돼요.');
     else tell(`전에 적어 둔 ${josa(known.map(([label]) => label).join(', '), '을', '를')} 옮겨 적어 두었어요.`);
   }
+
+  /** 지금 적힌 대로 치수표를 걸어 둔다. */
+  function hang() {
+    if (word()) mine.write(name, WORD, word());
+    mine.hang(
+      name,
+      day,
+      entries().length + (word() ? 1 : 0),
+      askRows.map((r) => r.dataset.k),
+      page.week,
+    );
+  }
+  /** 사러 가는 날의 전날 저녁에 울리는 알림을 달력 파일로 만든다. 다시 올 때 견줄 수 있게 치수표도 걸어 둔다. */
+  const buyDay = $('#buy-day');
+  buyDay.min = day;
+  buyDay.value = mine.tags[name]?.buy || '';
+  $('#buy-go').addEventListener('click', () => {
+    const at = buyDay.value && remindAt(buyDay.value, new Date());
+    if (!at) {
+      say(buyDay.value ? EMPTY.buyToday : EMPTY.buyDay);
+      buyDay.focus();
+      return;
+    }
+    hang();
+    mine.plan(name, buyDay.value);
+    const url = new URL(page.home, location.href).href;
+    const text = calendarFile({ name, buyDay: buyDay.value, at, url, now: new Date() });
+    const href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
+    make('a', { href, download: `${name} 사러 가기 전날.ics` }).click();
+    setTimeout(() => URL.revokeObjectURL(href), KEEP_FILE_MS);
+    say(`${whenText(at)} 알림을 만들었어요. 받은 파일을 열면 달력에 들어가요.`);
+  });
 
   /** 휴대폰에서는 공유 창을 열고, 공유 창이 없으면 복사한다. */
   askAround.addEventListener('click', async () => {
@@ -198,14 +233,7 @@ export function setUpTag({ page, mine, day, wide }) {
       say(BLOCKED.copy);
       return;
     }
-    if (word()) mine.write(name, WORD, word());
-    mine.hang(
-      name,
-      day,
-      filled.length + (word() ? 1 : 0),
-      askRows.map((r) => r.dataset.k),
-      page.week,
-    );
+    hang();
     say(`복사했어요. ${target.name}에 붙여 넣으세요.`);
     window.open(target.open, '_blank', 'noopener');
     tell(

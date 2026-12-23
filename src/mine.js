@@ -7,7 +7,7 @@ const empty = () => ({ keep: {}, tags: {}, ai: 'gpt' });
 
 /**
  * keep  물건이 바뀌어도 그대로인 것(아이가 태어난 달, 집 크기, 타는 차 …)
- * tags  물건마다 적은 것. day 적은 날, filled 적은 칸 수, asks 그때 AI가 묻던 칸, week 그때의 측정 주
+ * tags  물건마다 적은 것. day 적은 날, filled 적은 칸 수, asks 그때 AI가 묻던 칸, week 그때의 측정 주, buy 사러 가는 날
  * 저장이 막힌 브라우저(시크릿 창 등)에서는 창을 닫을 때까지만 기억한다.
  */
 export function openMine(storage) {
@@ -55,6 +55,10 @@ export function openMine(storage) {
     /** 다 적고 AI에게 가져간 치수표를 걸어 둔다. week은 그때 화면에 있던 측정 주. */
     hang(name, day, filled, asks, week) {
       Object.assign(tagOf(name), { day, filled, asks, week });
+      save();
+    },
+    plan(name, buy) {
+      tagOf(name).buy = buy;
       save();
     },
     forget(id) {
