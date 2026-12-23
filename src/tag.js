@@ -125,7 +125,8 @@ export function setUpTag({ name, mine, day, wide }) {
     if (added.length)
       tell(`지난번 뒤로 AI가 ${added.map(labelOf).join(', ')}도 묻기 시작했어요. 이 칸만 더 적으면 돼요.`);
     else if (tag?.day) tell('지난번에 적은 치수표예요. 바뀐 것만 고치면 돼요.');
-    else tell(`다른 물건에서 적은 ${josa(known.map(([label]) => label).join(', '), '을', '를')} 옮겨 적어 두었어요.`);
+    else if (tag) tell('지난번에 적다 만 치수표예요. 이어서 적으면 돼요.');
+    else tell(`전에 적어 둔 ${josa(known.map(([label]) => label).join(', '), '을', '를')} 옮겨 적어 두었어요.`);
   }
 
   /** 휴대폰에서는 공유 창을 열고, 공유 창이 없으면 복사한다. */
