@@ -4,12 +4,14 @@ import {
   askedList,
   askLink,
   countWord,
+  dropOf,
   esc,
   fellOf,
   josa,
   labelOf,
   num,
   questionUrl,
+  saidView,
   textOf,
   weekLabel,
   weekTag,
@@ -20,26 +22,43 @@ const CATEGORY_URL = 'https://www.genrank.com/ko-kr/c/products';
 
 /** 이름 100개 가운데 남은 수. */
 export const per100 = ({ left, names }) => Math.round((left / names) * 100);
-/** 한마디를 더하면 이름이 얼마나 남는지. 견줄 기준으로 일주일 뒤에 그대로 물은 것과 말만 바꿔 물은 것을 함께 적는다. */
-export function leftView({ left, again }, week, root) {
-  const bar = (label, count) =>
-    `<li><b>${label}</b><em>${per100(count)}개 남음</em><span class="strip"><i style="width:${per100(count)}%"></i></span></li>`;
+/** 이름마다 AI가 한 말. 한마디를 누르면 목록도 그 한마디의 답으로 바뀐다(src/drop.js). first는 처음부터 떨어뜨려 둔 한마디의 순서. */
+export function saidSection(thing, week, first) {
+  const drop = dropOf(thing, week);
+  return `<section class="part" id="said"><h2>이름마다 ${josa(drop.ai, '이', '가')} 한 말</h2>
+<p>답에서 이름마다 한두 문장씩 옮겼어요. 값과 사실은 틀릴 수 있으니 사기 전에 파는 곳에서 확인하세요. 질문을 누르면 GenRank.com에서 답 전체를 읽을 수 있어요. ${weekTag(week)}</p>
+<div id="said-list">${saidView(drop, drop.words[first])}</div>
+<p class="src"><a href="#top">줄자로 돌아가기</a></p></section>`;
+}
+
+/** 한마디를 더하면 이름이 얼마나 남는지. 견줄 기준으로 일주일 뒤에 그대로 물은 것과 말만 바꿔 물은 것을 함께 적는다. sample은 보기로 드는 물건. */
+export function leftView({ left, again }, sample, week, root) {
+  const asked = (slug) => ({ slug, text: textOf(sample, slug) });
+  const plain = asked(sample.tape.slug);
+  const bar = (label, count, example) =>
+    `<li><b>${label}</b><em>${per100(count)}개 남음</em><span class="strip"><i style="width:${per100(count)}%"></i></span>
+<small>예: ${example.map(({ slug, text }) => askLink(slug, text)).join(' → ')}</small></li>`;
   return `<section class="part" id="left"><h2>한마디를 더하면 이름 100개 중 ${100 - per100(left.word)}개가 떨어져요</h2>
 <p>조건 없이 물은 답의 이름을 다른 답에서 찾아봤어요. 같은 물건을 물은 질문끼리, 같은 AI의 답끼리만 견줬어요. ${weekTag(week)}</p>
-<ul class="strips">${bar('같은 질문을 일주일 뒤에 그대로', again)}${bar('‘가성비 좋은’을 ‘가장 좋은’처럼 말만 바꿔서', left.plain)}${bar('내 사정 한마디를 더해서', left.word)}</ul>
+<ul class="strips">${bar('같은 질문을 일주일 뒤에 그대로', again, [plain])}
+${bar('‘가성비 좋은’을 ‘가장 좋은’처럼 말만 바꿔서', left.plain, left.reworded)}
+${bar('내 사정 한마디를 더해서', left.word, [plain, asked(sample.words[0].slug)])}</ul>
 <p>답을 다 읽고 나서 사정을 말하면, 방금 읽은 이름은 대부분 새 답에 없어요. 그래서 사정부터 적고 물어봐요.</p>
 <p class="src">이름 ${num(left.word.names)}개를 견줬어요. 출처: <a href="${CATEGORY_URL}">GenRank.com 제품 질문</a>. <a href="${root}how/">잰 법과 한계</a></p></section>`;
 }
 
 /** 떨어진 이름을 센 법과 한계. 한마디 탓만은 아니라는 것과 싣지 않은 것까지 적는다. */
-export function dropsHow({ left, again }, week) {
+export function dropsHow({ left, again, shown }, week) {
   const { word, plain, questions, things } = left;
+  const hung = shown.flatMap(({ tape, words }) => [...tape.names, ...words.flatMap((w) => w.fresh)]);
+  const told = { names: hung.length, none: hung.filter(([, , , said]) => !said).length };
   return `<section class="part" id="drops"><h2>떨어진 이름은 이렇게 셌어요</h2>
 <p>같은 물건을 물은 질문끼리 짝을 지었어요. “가성비 좋은 유모차는?”처럼 조건이 없는 질문의 답에서 이름을 꺼내, “쌍둥이 유모차 추천해 줘”처럼 한마디를 더한 질문의 답에도 있는지 찾아요. 같은 AI가 같은 주에 한 답끼리만 견줘요. 물건 ${things}가지, 한마디를 더한 질문 ${questions}개, 이름 ${num(word.names)}개예요. ${weekTag(week)}</p>
 <p>줄자에 건 답이 “대용량 에어프라이어 추천해 줘”처럼 이미 조건이 있는 질문의 답이면, 그 조건 대신 다른 한마디로 물은 답과 견줘요. 이런 답은 위의 수에 넣지 않았어요.</p>
 <h3>남았다고 넉넉하게 셌어요</h3><p>한글과 영문으로 다르게 적은 이름, 모델 번호만 다른 이름, 목록에는 없고 글에만 나온 이름도 남은 것으로 쳤어요. 그래서 실제로는 더 떨어질 수 있어요.</p>
 <h3>한마디 때문에만 떨어지는 것은 아니에요</h3><p>같은 질문을 일주일 뒤에 그대로 해도 100개 중 ${per100(again)}개만 남아요. ‘가성비 좋은’을 ‘가장 좋은’처럼 말만 바꿔도 ${per100(plain)}개만 남고, 내 사정 한마디를 더하면 ${per100(word)}개예요. 떨어진 물건이 나쁘다는 뜻도, 적고 물으면 추천이 꼭 더 맞는다는 뜻도 아니에요. 방금 받은 이름을 그대로 믿기 전에 사정부터 적어 보라는 뜻이에요.</p>
-<h3>싣지 않은 것</h3><p>이름은 물건마다 AI 한 곳이 댄 것만 실었어요. 순위와 점수, 답의 원문은 싣지 않았어요. 누르면 GenRank.com의 그 질문에서 전체를 읽을 수 있어요.</p></section>`;
+<h3>이름마다 한 말은 이렇게 골랐어요</h3><p>그 이름이 든 문장 가운데 다른 이름이 섞이지 않은 것을 먼저 골라요. 이름만 적힌 제목이면 바로 아래 설명을 옮기고, 100자를 넘으면 줄여요. 줄자에 거는 이름 ${num(told.names)}개 가운데 ${told.none}개는 까닭이 적힌 우리말 문장을 찾지 못해 비워 뒀어요.</p>
+<h3>싣지 않은 것</h3><p>이름은 물건마다 AI 한 곳이 댄 것만 실었어요. 순위와 점수, 답의 전체 글은 싣지 않았어요. 누르면 GenRank.com의 그 질문에서 전체를 읽을 수 있어요.</p></section>`;
 }
 
 const POPULAR = [
@@ -64,7 +83,7 @@ export function tryView(things, week, root) {
     .filter(Boolean)
     .map((thing) => {
       const { slug, word, left } = sharpest(thing);
-      return `<li><a href="${wordUrl(root, slug)}"><b>${esc(thing.name)}</b><span class="hand">${esc(word)}</span><small>${fellOf(thing.tape.total, left)} 떨어짐</small></a></li>`;
+      return `<li><a class="card" href="${wordUrl(root, slug)}"><b>${esc(thing.name)}</b><span class="hand">${esc(word)}</span><small>${fellOf(thing.tape.total, left)} 떨어짐</small></a><a class="up" href="${questionUrl(slug)}">그 질문 읽기</a></li>`;
     });
   return `<section class="part" id="try"><h2>다른 이름도 떨어뜨려 보세요</h2>
 <p>물건마다 이름이 가장 많이 떨어지는 한마디예요. 물건 ${things.length}가지에 한마디 ${num(things.reduce((n, t) => n + t.words.length, 0))}개가 있고, 한마디마다 쪽이 따로 있어 그대로 보낼 수 있어요.</p>
@@ -160,12 +179,12 @@ export function changedView(things, fresh, week, lastWeek, urlOf) {
     );
   const asks = fresh.map(
     (f) =>
-      `<li><a href="${urlOf(f.name)}"><b>${esc(f.name)}</b> ${esc(f.label)}</a><a class="up" href="${questionUrl(f.slug)}">0번에서 ${f.n}번</a></li>`,
+      `<li><a href="${urlOf(f.name)}"><b>${esc(f.name)}</b> ${esc(f.label)}</a><a class="up" href="${questionUrl(f.slug)}">${f.n}번 물음</a></li>`,
   );
   const newAsks = asks.length
-    ? `<h3>AI가 새로 묻기 시작한 것</h3><ul class="fresh">${asks.join('')}</ul>`
-    : '<p>AI가 새로 묻기 시작한 것은 없어요. 새 측정이 끝나면 여기에 적을게요.</p>';
-  return `<section class="part" id="fresh"><h2>이름은 가만히 있어도 매주 떨어져요</h2>
+    ? `<h3>지난주에 없다가 이번 주에 AI가 새로 물은 것</h3><ul class="fresh">${asks.join('')}</ul>`
+    : '<p>이번 주에 AI가 새로 물은 것은 없어요. 새 측정이 끝나면 여기에 적을게요.</p>';
+  return `<section class="part" id="fresh"><h2>똑같이 물어도 이름은 매주 떨어져요</h2>
 <p>${weekLabel(lastWeek)}에 댄 이름이 ${weekLabel(week)}의 답에도 있는지 같은 질문으로 견줬어요. 치수표를 걸어 두면 그 물건에서 떨어진 이름만 알려 드려요.</p>
 <h3>이번 주에 가장 많이 떨어진 물건</h3><ul class="fresh">${gone.join('')}</ul>${newAsks}</section>`;
 }

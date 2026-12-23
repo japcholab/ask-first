@@ -1,5 +1,5 @@
 // 치수표와 줄자, 잰 결과의 HTML. 짓는 때(scripts/build.mjs)와 브라우저(src/app.js)가 같은 함수를 쓴다.
-import { AIS, aiName } from './ais.js';
+import { aiName } from './ais.js';
 import { kindById } from './kinds.js';
 import { EMPTY } from './messages.js';
 
@@ -9,11 +9,9 @@ export const questionUrl = (slug) => `https://www.genrank.com/ko-kr/q/${slug}`;
 /** 수나 인용이 어느 질문의 답에서 나왔는지. 누르면 GenRank.com의 그 질문이 열린다. */
 export const askLink = (slug, text) => `<a href="${questionUrl(slug)}">“${esc(text)}”</a>`;
 export const labelOf = (id) => kindById(id).label;
-/** 되물은 AI가 몇 곳인지. 'AI 6곳 가운데 4곳이' */
-export const askersOf = ({ ais }) => {
-  const n = Object.keys(ais).length;
-  return n === AIS.length ? `AI ${n}곳이 모두` : `AI ${AIS.length}곳 가운데 ${n}곳이`;
-};
+/** 이 물건을 물은 답 가운데 되물은 답. '유모차를 물은 답 36편 가운데 21편' */
+export const askersOf = ({ name, answers, asked }) =>
+  `${josa(name, '을', '를')} 물은 답 ${answers}편 가운데 ${asked}편`;
 export const textOf = (thing, slug) => (thing.questions.find((q) => q.slug === slug) || thing.questions[0]).text;
 
 /** 2026-12-20 → 12월 20일 주 */
@@ -121,7 +119,29 @@ export function outView(drop, word) {
   const fell = drop.names.filter((_, i) => !word.kept.includes(i));
   const pile = fell.map(([, name]) => `<li>${esc(name)}</li>`).join('');
   return `<p class="verdict">${verdict({ ...word, total: drop.total })}</p>
-<ul class="pile" aria-label="떨어진 이름">${pile}</ul>`;
+<a class="fallen" href="#said"><ul class="pile" aria-label="떨어진 이름">${pile}</ul></a>`;
+}
+
+const STATE = { kept: '남음', fell: '떨어짐' };
+/** 이름마다 AI가 한 말. 한 문장에 함께 댄 이름은 한 줄에 묶는다. stateOf는 그 순서의 이름이 남았는지 떨어졌는지. */
+function saidRows(names, stateOf) {
+  const rows = [];
+  for (const [i, [, name, , told]] of names.entries()) {
+    const badge = STATE[stateOf(i)] ? ` <small>${STATE[stateOf(i)]}</small>` : '';
+    const who = `<span class="${stateOf(i)}"><b>${esc(name)}</b>${badge}</span>`;
+    if (rows.length && rows.at(-1).told === told) rows.at(-1).who.push(who);
+    else rows.push({ told, who: [who] });
+  }
+  const said = (told) => (told ? `“${esc(told)}”` : '까닭이 적힌 우리말 문장을 찾지 못했어요.');
+  return `<ul class="said">${rows.map(({ told, who }) => `<li><p class="who">${who.join(' ')}</p><p>${said(told)}</p></li>`).join('')}</ul>`;
+}
+/** 한마디를 누르면 새로 댄 이름이 먼저 나오고, 앞 답의 이름에 했던 말이 뒤에 온다. */
+export function saidView(drop, word) {
+  const { names, total } = drop;
+  const part = total > names.length ? ` ${total}개 중 ${names.length}개` : '';
+  if (!word) return `<h3>${askLink(drop.slug, drop.asked)}에 댄 이름${part}</h3>${saidRows(names, () => 'hung')}`;
+  return `<h3>${askLink(word.slug, word.asked)}에 새로 댄 이름</h3>${saidRows(word.fresh, () => 'new')}
+<h3>${askLink(drop.slug, drop.asked)}에 댔던 이름${part}</h3>${saidRows(names, (i) => (word.kept.includes(i) ? 'kept' : 'fell'))}`;
 }
 
 const TICKS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
@@ -132,12 +152,15 @@ export function tapeView(thing, week, first) {
   const { tape } = thing;
   const drop = dropOf(thing, week);
   const word = drop.words[first];
-  const ticks = TICKS.filter((n) => Math.abs(n - tape.at) > TICK_GAP).map((n) => `<b style="--at:${n}">${n}</b>`);
+  // 되묻는 자리의 빨간 숫자는 처음 답의 것이다. 한마디를 누르면 그 숫자를 감추고, 숫자에 가려 있던 눈금(near)을 보인다.
+  const ticks = TICKS.map(
+    (n) => `<b${Math.abs(n - tape.at) > TICK_GAP ? '' : ' class="near"'} style="--at:${n}">${n}</b>`,
+  );
   return `<a class="case" id="case" href="${questionUrl((word || drop).slug)}">${caseInside(drop, word)}</a>
 <div class="view" id="view"><div class="roll" id="roll">
 <div class="tape" aria-hidden="true">${ticks.join('')}<b class="here" style="--at:${tape.at}">${tape.at}</b></div>
-<ol class="names" id="names" aria-label="AI가 추천한 이름">${hungNames(drop, word).join('')}</ol>
-<div class="end" style="--at:${tape.at}"><p class="ask${tape.said.length > SAID_SHORT ? ' long' : ''}"><small>답의 ${tape.at}%에서 AI가 되물은 말</small>${markWords(tape.said, tape.words)}</p>
+<a class="hooks" id="hooks" href="#said" style="--at:${tape.at}"><ol class="names" id="names" aria-label="AI가 추천한 이름">${hungNames(drop, word).join('')}</ol><span class="sr">이름마다 AI가 한 말 보기</span></a>
+<div class="end" style="--at:${tape.at}"><p class="ask${tape.said.length > SAID_SHORT ? ' long' : ''}"><small><span class="sr">“${esc(drop.asked)}”의 </span>답을 ${tape.at}% 쓰고서야 되물은 말</small>${markWords(tape.said, tape.words)}</p>
 <div class="out" id="out" aria-live="polite">${word ? outView(drop, word) : ''}</div></div>
 <button class="tip" id="tip" type="button" aria-label="줄자 끝을 위로 올려 치수표 펴기"><i></i></button>
 </div></div>`;
@@ -182,16 +205,16 @@ const rowView = (
   field,
   thing,
 ) => `<fieldset class="row" data-k="${field.k}" data-label="${esc(field.label)}"><legend>${esc(field.label)}</legend>
-<a class="cnt" href="${questionUrl(field.quote?.slug || thing.questions[0].slug)}">${thing.asked}번 중 ${field.n}번</a>
+<a class="cnt" href="${questionUrl(field.quote?.slug || thing.questions[0].slug)}">${thing.asked}편 중 ${field.n}편</a>
 <p class="val" aria-live="polite"></p><div class="ch">${inputsFor(field)}</div></fieldset>`;
 /** 사러 가는 날. 이름은 매주 바뀌므로 전날 저녁에 다시 열어 보게 한다. 이 물건의 지난주 이름이 그 이유가 된다. */
 function buyView({ again }) {
   const gone = again ? again.total - again.left : 0;
   const why = gone
-    ? `지난주 이름 ${again.left ? `${countWord(again.total)} 중 ${josa(countWord(gone), '은', '는')}` : `${josa(countWord(again.total), '이', '가')} 모두`} 이번 주 답에 없어요.`
+    ? `지난주에 댄 이름 ${again.left ? `${countWord(again.total)} 중 ${josa(countWord(gone), '은', '는')}` : `${josa(countWord(again.total), '이', '가')} 모두`} 이번 주 답에 없어요.`
     : '이름은 새 측정이 나올 때마다 바뀔 수 있어요.';
-  return `<div class="buy"><h3>사러 가는 날</h3><p>${why} 사러 가기 전날 저녁 8시에 다시 보라고 달력에 적어 드려요.</p>
-<div class="ch"><input type="date" id="buy-day" aria-label="사러 가는 날"><button type="button" id="buy-go">달력에 알림 넣기</button></div></div>`;
+  return `<div class="buy"><h3>사러 가는 날</h3><p>${why} 사러 가기 전날 저녁 8시에 울리는 알림을 만들어 드려요. 받은 파일을 열면 내 달력에 들어가요.</p>
+<div class="ch"><input type="date" id="buy-day" aria-label="사러 가는 날"><button type="button" id="buy-go">달력 알림 받기</button></div></div>`;
 }
 /** 치수표. 칸과 보기와 횟수는 모두 AI가 되물은 말에서 센 것이다. */
 export function tagView(thing, week) {
@@ -199,9 +222,9 @@ export function tagView(thing, week) {
   const rare = thing.fields
     .filter((f) => !rows.includes(f))
     .slice(0, ROWS_SHOWN)
-    .map((f) => `${esc(f.label)} ${f.n}번`);
+    .map((f) => esc(f.label));
   return `<section class="tag" id="tag" aria-label="${esc(thing.name)} 치수표"><h2>${esc(thing.name)} 치수표</h2>
-${thing.words.length ? '<p class="after">AI가 끝에 묻는 것만 모았어요. 먼저 적고 물어보세요.</p>\n' : ''}<p class="by">${askersOf(thing)} ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. 많이 물은 것부터예요. ${weekTag(week)}</p>
+${thing.words.length ? '<p class="after">AI가 끝에 묻는 것만 모았어요. 먼저 적고 물어보세요.</p>\n' : ''}<p class="by">${askersOf(thing)}이 되물었어요. 많이 물은 것부터예요. ${weekTag(week)}</p>
 ${wordRow(thing)}${rows.map((f) => rowView(f, thing)).join('\n')}
 <button type="button" class="btn ask-around" id="ask-around">모르는 칸은 아는 사람에게 물어보기</button>
 ${buyView(thing)}

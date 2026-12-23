@@ -11,7 +11,9 @@ const LAST_GAP = 12; // 마지막 이름표와 되묻는 말 사이
 const WORDS_WANTED = 5;
 const TOP_FIELDS = 3;
 const WORD_LONG = 16;
-const NOT_SHOWN = /TV Plus$|[\u3400-\u9fff]/; // TV에 딸린 무료 채널은 사는 물건이 아니고, 한자로 적힌 이름은 읽을 수 없다.
+/** 줄자에 걸지 않는 이름. 무료 채널, 부품, 배송 방법, 파는 곳은 사는 물건이 아니고, 한자로 적힌 이름은 읽을 수 없다. */
+export const NOT_SHOWN =
+  /TV Plus$|^(?:그라인더|로켓배송|변색 방지|신라인터넷면세점|대용량 8~10잔 드립 머신)$|[\u3400-\u9fff]/;
 
 export const cleanText = (s) =>
   s

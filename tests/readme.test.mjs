@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { BLOCKED, EMPTY, SOURCE } from '../src/messages.js';
+import { EMPTY, SOURCE } from '../src/messages.js';
 
 const readme = readFileSync('README.md', 'utf8');
 const squeezed = (css) => css.replace(/\/\*.*?\*\//gs, '').replace(/\s+/g, '');
@@ -15,7 +15,6 @@ test('README의 안내 문구 표는 화면에 나오는 말과 같다', () => {
     SOURCE.why.QUOTA_EXCEEDED,
     EMPTY.find,
     `${EMPTY.noAsk} ${EMPTY.noAskNext}`,
-    BLOCKED.save,
   ];
   const table = readme.split('| 때 | 화면에 적는 말 |')[1].split('\n\n')[0];
   const rows = [...table.matchAll(/^\| [^|]+ \| ([^|]+) \|$/gm)].map(([, text]) => text.replace(/ \(뒤는 같음\)$/, ''));

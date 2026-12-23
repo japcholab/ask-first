@@ -1,11 +1,12 @@
 // 한 주의 답을 물건마다 센다.
-// 공개하는 것은 센 수, 되물은 문장 하나, 대표 답에서 이름이 나온 자리뿐이다. 답 원문은 남기지 않는다.
+// 공개하는 것은 센 수, 되물은 문장 하나, 줄자에 거는 이름과 그 이름을 두고 한 말 한두 문장뿐이다. 답 전체는 남기지 않는다.
 import { asksFirst } from './ask-back.js';
-import { askedWith, comparable, countDrops, countLeft, countStay } from './drops.js';
+import { answerOf, askedWith, comparable, countDrops, countLeft, countStay } from './drops.js';
 import { kindById } from './kinds.js';
 import { nameOf } from './names.js';
 import { pickOptions } from './options.js';
 import { readAnswer } from './read-answer.js';
+import { saidOf } from './said.js';
 import { cleanText, pickTape } from './tape-pick.js';
 import { THINGS, thingsOf } from './things.js';
 
@@ -51,6 +52,18 @@ function countFields(asked, thing) {
     });
 }
 
+/** 줄자에 거는 이름마다 AI가 그 이름을 두고 한 말을 붙인다. [자리, 이름, 거는 자리, 한 말] */
+function addSaid({ tape, words }, questions) {
+  const said = (names, slug) => {
+    const { t, e } = answerOf(questions.get(slug), tape.ai);
+    return names.map((hung) => [...hung, saidOf(t, hung[1], e)]);
+  };
+  return {
+    tape: { ...tape, names: said(tape.names, tape.slug) },
+    words: words.map((w) => ({ ...w, fresh: said(w.fresh, w.slug) })),
+  };
+}
+
 /** 지난주를 모를 때. names는 그 질문에 그 AI가 댄 이름, wasPicked는 지난주 줄자에 건 답인지. */
 const NO_WEEK_BEFORE = { week: null, names: () => null, wasPicked: () => false };
 export function countThing(thing, questions, words = {}, before = NO_WEEK_BEFORE) {
@@ -77,7 +90,7 @@ export function countThing(thing, questions, words = {}, before = NO_WEEK_BEFORE
     ais: Object.fromEntries(tally(asked.map((r) => r.ai))),
     at: median(asked.map((r) => r.at)),
     fields,
-    ...(tape ? countDrops(tape, withWords) : { tape, words: [] }),
+    ...(tape ? addSaid(countDrops(tape, withWords), new Map(questions)) : { tape, words: [] }),
     again: stay && { week: before.week, ...stay },
     questions: questions.map(([slug, q]) => ({ slug, text: q.text })),
   };

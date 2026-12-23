@@ -2,7 +2,7 @@
 import { aiOf } from './ais.js';
 import { bodyLines } from './ask-back.js';
 import { nameSpots } from './read-answer.js';
-import { FIRST_SPOT, hangNames, NAMES_SHOWN } from './tape-pick.js';
+import { FIRST_SPOT, hangNames, NAMES_SHOWN, NOT_SHOWN } from './tape-pick.js';
 import { plainText, sameName, startOf } from './same-name.js';
 import { thingsOf } from './things.js';
 import { sameNoun, splitQuestion } from './word.js';
@@ -24,7 +24,7 @@ export function askedWith(thing, questions, words = {}) {
     return [{ slug, q, noun: split.noun, word, short: slug in words || word.length <= WORD_LONGEST }];
   });
 }
-const answerOf = (q, ai) => q.responses.find((r) => aiOf(r.m) === ai && (r.e || []).length >= LEAST_NAMES);
+export const answerOf = (q, ai) => q.responses.find((r) => aiOf(r.m) === ai && (r.e || []).length >= LEAST_NAMES);
 
 /** 이 답의 이름과 견줄 수 있는 질문들. 줄자에 걸 답을 고를 때도 쓴다. */
 export function comparable(asked, slug, ai) {
@@ -41,7 +41,7 @@ const FARTHEST = 30; // 답에 나온 자리에서 이보다 멀리 옮겨 걸�
 function freshNames(answer, base, end, keptSpots) {
   const wasThere = reader(base);
   const names = nameSpots(answer.t, answer.e)
-    .filter(([, name]) => !wasThere(name))
+    .filter(([, name]) => !NOT_SHOWN.test(name) && !wasThere(name))
     .filter(([, name], i, all) => all.findIndex(([, other]) => sameName(name, other)) === i);
   for (let n = Math.min(FRESH_SHOWN, names.length); n > 0; n -= 1) {
     const hung = hangNames(names.slice(0, n), end, keptSpots);
@@ -111,6 +111,7 @@ function compare(total, before, after) {
 export function countLeft(things, raw, words) {
   const all = Object.entries(raw);
   const total = { word: sum(), plain: sum(), questions: 0, things: 0 };
+  const reworded = []; // 말만 바꾼 두 질문
   for (const thing of things) {
     const asked = askedWith(
       thing,
@@ -121,6 +122,7 @@ export function countLeft(things, raw, words) {
     for (const base of asked.filter((a) => !a.word))
       for (const other of asked) {
         if (other === base || !sameNoun(base.noun, other.noun)) continue;
+        if (!other.word) reworded.push([base, other].map(({ slug, q }) => ({ slug, text: q.text })));
         for (const r of base.q.responses) {
           const [before, after] = [base.q, other.q].map((q) => answerOf(q, aiOf(r.m)));
           compare(other.word ? total.word : total.plain, before, after);
@@ -130,7 +132,8 @@ export function countLeft(things, raw, words) {
     total.questions += used.size;
     if (used.size) total.things += 1;
   }
-  return total;
+  const clear = ([a, b]) => a.text.startsWith('가성비 좋은') && b.text.startsWith('가장 좋은');
+  return { ...total, reworded: reworded.find(clear) || reworded[0] || null };
 }
 /** 견줌의 기준: 조건 없는 같은 질문을 다음 주에 그대로 물었을 때 남은 이름. */
 export function countAgain(things, before, after, words) {

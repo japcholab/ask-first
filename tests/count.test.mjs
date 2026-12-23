@@ -57,7 +57,7 @@ test('API의 답이 바뀌면 치수표의 순서와 수가 바뀐다', () => {
   };
   assert.equal(order(changed)[0], 'child');
   const html = tagView(countOne('유모차', changed), '2026-12-20');
-  assert.match(html, /4번 중 3번/);
+  assert.match(html, /4편 중 3편/);
   assert.ok(html.indexOf('아이 나이') < html.indexOf('>예산<'));
 });
 test('줄자에는 되묻기 전에 나온 이름만 나온 자리에 건다', () => {

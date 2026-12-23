@@ -32,6 +32,37 @@ test('한마디의 쪽은 스크립트 없이도 이름이 떨어진 채로 열�
     for (const slug of [word.slug, thing.tape.slug]) assert.ok(html.includes(`href="${questionUrl(slug)}"`), slug);
   }
 });
+test('줄자가 있는 쪽마다 이름마다 AI가 한 말이 있고, 묶음마다 그 답이 있는 질문이 열린다', () => {
+  const sectionOf = (html) => html.match(/<section class="part" id="said">.*?<\/section>/s)?.[0] || '';
+  for (const thing of things) {
+    const said = sectionOf(read(`${thing.slug}/index.html`));
+    assert.equal((said.match(/<span class="hung">/g) || []).length, thing.tape.names.length, thing.name);
+    assert.ok(said.includes(`href="${questionUrl(thing.tape.slug)}"`), thing.name);
+  }
+  for (const { thing, word } of words) {
+    const said = sectionOf(read(`q/${word.slug}/index.html`));
+    const count = (state) => (said.match(new RegExp(`<span class="${state}">`, 'g')) || []).length;
+    assert.deepEqual(
+      [count('new'), count('kept'), count('fell')],
+      [word.fresh.length, word.kept.length, thing.tape.names.length - word.kept.length],
+      word.slug,
+    );
+    for (const slug of [word.slug, thing.tape.slug]) assert.ok(said.includes(`href="${questionUrl(slug)}"`), slug);
+  }
+});
+test('첫 쪽의 카드와 막대에도 그 질문으로 가는 링크가 있다', () => {
+  const html = read('index.html');
+  const cards = html
+    .match(/<ul class="tries">.*?<\/ul>/s)[0]
+    .split('<li>')
+    .slice(1);
+  const bars = html
+    .match(/<ul class="strips">.*?<\/ul>/s)[0]
+    .split('<li>')
+    .slice(1);
+  assert.equal(bars.length, 3);
+  for (const row of [...cards, ...bars]) assert.match(row, /href="https:\/\/www\.genrank\.com\/ko-kr\/q\/[\w-]+"/);
+});
 test('쪽마다 제목, 설명, 대표 주소가 다르다', () => {
   for (const re of [TITLE, DESC, CANONICAL]) {
     const values = pages.map(({ html }) => inHead(html, re));
@@ -58,7 +89,7 @@ test('치수표는 스크립트 없이도 첫 HTML에 있고, 횟수마다 그 G
   for (const thing of things) {
     const html = read(`${thing.slug}/index.html`);
     for (const f of rowsOf(thing)) {
-      assert.ok(html.includes(`${thing.asked}번 중 ${f.n}번</a>`), `${thing.name} ${f.label}`);
+      assert.ok(html.includes(`${thing.asked}편 중 ${f.n}편</a>`), `${thing.name} ${f.label}`);
       if (f.quote)
         assert.ok(
           html.includes(`<a class="cnt" href="${questionUrl(f.quote.slug)}">`),
@@ -74,8 +105,8 @@ test('치수표마다 사러 가는 날이 있고, 지난주에 떨어진 이름
     const gone = thing.again ? thing.again.total - thing.again.left : 0;
     if (!gone) assert.match(html, /이름은 새 측정이 나올 때마다 바뀔 수 있어요/, thing.name);
     else if (thing.again.left)
-      assert.ok(html.includes(`지난주 이름 ${countWord(thing.again.total)} 중 ${countWord(gone)}`), thing.name);
-    else assert.ok(html.includes(`지난주 이름 ${josa(countWord(gone), '이', '가')} 모두`), thing.name);
+      assert.ok(html.includes(`지난주에 댄 이름 ${countWord(thing.again.total)} 중 ${countWord(gone)}`), thing.name);
+    else assert.ok(html.includes(`지난주에 댄 이름 ${josa(countWord(gone), '이', '가')} 모두`), thing.name);
   }
 });
 test('물건 쪽과 한마디 쪽에서 파는 사람의 쪽으로 가면 그 물건이 골라진다', () => {

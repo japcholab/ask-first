@@ -1,13 +1,14 @@
 // 한마디를 누르면 그 한마디를 더한 답에 없는 이름표가 줄자에서 떨어지고, 새로 댄 이름이 걸린다.
 import { $, $$, copy, say } from './dom.js';
 import { BLOCKED } from './messages.js';
-import { caseInside, fellOf, headline, hungNames, outView, questionUrl, wordHeadline } from './view.js';
+import { caseInside, fellOf, headline, hungNames, outView, questionUrl, saidView, wordHeadline } from './view.js';
 
 const FALL_MS = 640;
 const BETWEEN_MS = 75;
 const LANDS_AT = 0.72; // 떨어지기 시작해 바닥에 닿는 때
 const BUZZ_MS = 12;
 const LEAN = 9; // 끈이 풀리며 기우는 각도
+const LIT_MS = 2600; // 이름표를 눌러 찾아간 줄을 밝혀 두는 때
 
 /** 이름표가 걸려 있던 자리에서 쌓이는 자리까지 떨어지는 움직임. */
 function fall(tag, from, order) {
@@ -47,6 +48,7 @@ export function setUpDrop({ name, drop, first = null, onPick }) {
     plate.innerHTML = caseInside(drop, word);
     plate.href = questionUrl((word || drop).slug);
     out.innerHTML = word ? outView(drop, word) : '';
+    $('#said-list').innerHTML = saidView(drop, word);
     document.body.classList.toggle('dropped', Boolean(word));
     // 한마디의 쪽에서는 제목도 고른 한마디를 따라간다. 첫 쪽과 물건 쪽의 제목은 어느 한마디에도 맞는 말이라 그대로 둔다.
     if (first !== null) title.replaceChildren(...lines(word ? wordHeadline(name, drop, word) : headline(name, drop)));
@@ -69,6 +71,20 @@ export function setUpDrop({ name, drop, first = null, onPick }) {
       e.preventDefault();
       pick(i);
     });
+
+  /** 이름표를 누르면 AI가 그 이름을 두고 한 말로 간다. 이름표 사이를 누르면 링크대로 그 구역의 처음으로 간다. */
+  $('#view').addEventListener('click', (e) => {
+    const tag = e.target.closest('.names li, .pile li');
+    const row =
+      tag &&
+      $$('#said-list b')
+        .find((name) => name.textContent === tag.textContent)
+        ?.closest('li');
+    if (!row) return;
+    e.preventDefault();
+    row.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+    row.animate([{ background: '#fff6cf' }, { background: '#fff6cf', offset: 0.7 }, {}], LIT_MS);
+  });
 
   /** 떨어진 결과를 그 한마디의 쪽 주소와 함께 보낸다. 휴대폰에서는 공유 창을 연다. */
   $('#share').addEventListener('click', async () => {

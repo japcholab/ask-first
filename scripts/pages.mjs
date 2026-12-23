@@ -31,6 +31,7 @@ import {
   leftView,
   naverView,
   per100,
+  saidSection,
   sellerNudge,
   shelfList,
   shelfView,
@@ -40,6 +41,7 @@ import {
 } from './sections.mjs';
 
 export const NAME = '진작 물어보지';
+const WHAT = 'AI 추천을 재는 줄자';
 const REPO = 'https://github.com/japcholab/ask-first';
 const CATEGORY_URL = 'https://www.genrank.com/ko-kr/c/products';
 const FONTS =
@@ -66,7 +68,7 @@ ${ld ? `<script type="application/ld+json">${json(ld)}</script>` : ''}
 </head>`;
 }
 const top = (root, pick = '물건 고르기') =>
-  `<header class="top"><a href="${root}">${NAME}</a><button type="button" id="pick">${pick}</button></header>`;
+  `<header class="top"><a href="${root}">${NAME}<small>${WHAT}</small></a><button type="button" id="pick">${pick}</button></header>`;
 const shelf = (things, urlOf, current) => `<dialog id="shelf" aria-labelledby="shelf-title">
 <div class="pick-head"><h2 id="shelf-title">무엇을 물어보려고 하나요?</h2><button type="button" class="line" id="shelf-close">닫기</button><input type="search" id="find" placeholder="이름으로 찾기" aria-label="물건 이름으로 찾기" autocomplete="off"></div>
 <p class="note" id="find-none" hidden>${EMPTY.find}</p>${shelfView(things, urlOf, current)}</dialog>`;
@@ -103,6 +105,7 @@ const bodyTag = (thing, word) => `<body${thing.words.length ? ` class="has-words
 
 export function homePage({ week, data, before, again, thing, things, urlOf, site, ogOf, lastWeek, fresh }) {
   const title = `${NAME}: AI가 추천한 이름, 내 사정 한마디면 떨어져요`;
+  const sample = [thing, ...things].find((t) => t.words.length && !t.tape.word);
   const desc = `AI에게 조건 없이 물어 받은 이름은 한마디를 더하면 100개 중 ${100 - per100(data.left.word)}개가 떨어져요. 줄자에 걸린 이름을 한마디로 떨어뜨려 보고, 내 사정을 먼저 적어 다시 물어보세요. 물건 ${things.length}가지, ${weekLabel(week)} GenRank.com 측정.`;
   const ld = {
     '@context': 'https://schema.org',
@@ -135,9 +138,10 @@ ${bodyTag(thing)}<div class="cloth">${top('./', '다른 물건 고르기')}<main
 <div class="board">
 <section class="part" id="rail" hidden><h2>걸어 둔 치수표</h2><p>누르면 적어 둔 채로 펴져요. 새 측정이 나오면 그 사이에 떨어진 이름을 여기에 적어 드려요.</p><ul class="rail"></ul></section>
 <section class="part" id="keep" hidden><h2>내 치수</h2><p>물건이 바뀌어도 그대로인 것이에요. 다음 치수표에는 처음부터 적혀 있어요. 이 기기에만 있어요.</p><ul class="keep"></ul><button type="button" class="line" id="wipe">모두 지우기</button></section>
+${saidSection(thing, week)}
 ${tryView(things, week, './')}
 ${changedView(things, fresh, week, lastWeek, urlOf)}
-${leftView({ left: data.left, again }, week, './')}
+${leftView({ left: data.left, again }, sample, week, './')}
 ${lateView(data, before, week)}
 </div>
 ${footer('./', week)}${shelf(things, urlOf, thing.name)}${scripts(page, './')}`;
@@ -151,7 +155,7 @@ export function thingPage({ week, thing, things, urlOf, site, ogOf }) {
   const url = `${site}/${thing.slug}/`;
   const counts = rows
     .slice(0, SEARCH_LABELS)
-    .map((f) => `${f.label} ${f.n}번`)
+    .map((f) => `${f.label} ${f.n}편`)
     .join(', ');
   const title = lines
     ? `${lines.join(' ')} | ${NAME}`
@@ -162,8 +166,8 @@ export function thingPage({ week, thing, things, urlOf, site, ogOf }) {
         .map((w) => `‘${w.word}’`)
         .join(', ')} 같은 한마디로 떨어뜨려 보세요. `
     : '';
-  const desc = `${dropping}${askersOf(thing)} ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. ${counts}. 먼저 적고 한 번에 물어보세요. ${weekLabel(week)} GenRank.com 측정.`;
-  const answer = `${rows.map((f) => `${f.label}(${thing.asked}번 중 ${f.n}번)`).join(', ')}. AI가 추천을 마친 뒤 되물은 것을 많은 순서로 센 것입니다.`;
+  const desc = `${dropping}${askersOf(thing)}이 되물었어요. ${counts}. 먼저 적고 한 번에 물어보세요. ${weekLabel(week)} GenRank.com 측정.`;
+  const answer = `${rows.map((f) => `${f.label}(${thing.asked}편 중 ${f.n}편)`).join(', ')}. AI가 추천을 마친 뒤 되물은 것을 많은 순서로 센 것입니다.`;
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -191,6 +195,7 @@ export function thingPage({ week, thing, things, urlOf, site, ogOf }) {
   return `${head({ title, desc, url, image: ogOf(thing.slug), root: '../', ld })}
 ${bodyTag(thing)}<div class="cloth">${top('../', '다른 물건 고르기')}<main>${table({ h1, thing, week, root: '../' })}</main></div>${edge}
 <div class="board">
+${saidSection(thing, week)}
 ${wordsTable(thing, week, '../')}
 ${againView(thing, week)}
 ${quotesView(thing, week)}
@@ -246,12 +251,13 @@ export function wordPage({ week, thing, word, things, urlOf, site, ogOf }) {
   return `${head({ title, desc, url, image: ogOf(`q/${word.slug}`, thing.slug), root, ld })}
 ${bodyTag(thing, word)}<div class="cloth">${top(root, '다른 물건 고르기')}<main>${table({ h1, thing, week, root, first })}</main></div>${edge}
 <div class="board">
+${saidSection(thing, week, first)}
 ${wordsTable(thing, week, root)}
 <section class="part"><h2>${esc(thing.name)}에서 AI가 되묻는 것</h2><p>${rowsOf(thing)
-    .map((f) => `${esc(f.label)} ${f.n}번`)
+    .map((f) => `${esc(f.label)} ${f.n}편`)
     .join(
       ', ',
-    )}. ${askersOf(thing)} ${thing.asked}번 되물은 말을 셌어요. ${weekTag(week)}</p><p><a href="${urlOf(thing.name)}">${esc(thing.name)} 줄자와 치수표 전체 보기</a></p></section>
+    )}. ${askersOf(thing)}이 되물었어요. ${weekTag(week)}</p><p><a href="${urlOf(thing.name)}">${esc(thing.name)} 줄자와 치수표 전체 보기</a></p></section>
 ${sellerNudge(
   thing,
   rowsOf(thing).map((f) => f.label),
@@ -324,7 +330,7 @@ export function howPage(o) {
 <p>먼저 물은 답은 글의 앞 4분의 1에서 따로 찾아요. “전기가 들어오나요? 없다면 등유 난로”처럼 고르는 법을 적은 목록은 세지 않아요.</p>
 <h3>세지 않은 것</h3><p>“후기를 찾아드릴까요?” 같은 제안, “가볍게 들고 다니고 싶다면?” 같은 소제목, 매장에 문의하라는 안내, “조건을 알려 주세요”처럼 무엇을 묻는지 드러나지 않는 말.</p>
 <h3>틀릴 수 있는 것</h3><p>말의 모양으로 찾기 때문에 놓치는 물음이 있어요. 한 물건에 질문이 1개에서 12개뿐이라 횟수가 적은 칸은 다음 주에 순서가 바뀔 수 있어요. 피부 타입은 적어도 절반쯤 더 자세히 물었어요. 규칙과 시험은 <a href="${REPO}">코드</a>에 있어요.</p></section>
-${dropsHow({ left: data.left, again }, week)}
+${dropsHow({ left: data.left, again, shown: o.things }, week)}
 ${toldView(told, week)}${naverView(naver)}
 <section class="part" id="all"><h2>물건이 바뀌면 묻는 것도 달라요</h2><p>물건 ${o.things.length}가지를 갈래로 묶어 AI가 가장 많이 물은 것을 적었어요. ${weekTag(week)}</p>${kindsView(o.things, o.urlOf)}<p class="src">출처: <a href="${CATEGORY_URL}">GenRank.com 제품 질문</a></p></section>`,
   });
@@ -333,7 +339,7 @@ ${toldView(told, week)}${naverView(naver)}
 export function missingPage({ things, urlOf, site, ogOf }) {
   const root = `${new URL(site).pathname.replace(/\/$/, '')}/`;
   return `${head({ title: `없는 쪽이에요 | ${NAME}`, desc: '주소가 바뀌었거나 아직 재지 않은 물건이에요.', url: `${site}/404.html`, image: ogOf('index'), root, extra: '\n<meta name="robots" content="noindex">' })}
-<body><div class="cloth"><header class="top"><a href="${root}">${NAME}</a></header></div>${edge}<main class="board"><section class="part"><h1>아직 재지 않은 물건이에요</h1><p>아래에서 비슷한 물건을 골라 보세요.</p>${shelfView(things, urlOf)}</section></main></body></html>`;
+<body><div class="cloth"><header class="top"><a href="${root}">${NAME}<small>${WHAT}</small></a></header></div>${edge}<main class="board"><section class="part"><h1>아직 재지 않은 물건이에요</h1><p>아래에서 비슷한 물건을 골라 보세요.</p>${shelfView(things, urlOf)}</section></main></body></html>`;
 }
 /** AI가 읽는 글. 물건마다 무엇을 되묻는지 한 줄씩 적는다. */
 export const llmsText = ({ week, data, again, things, site }) => `# ${NAME}

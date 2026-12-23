@@ -100,7 +100,6 @@ const PARTS = [
   ['노란 줄자', '.tape'],
   ['남은 이름표', '.names .kept span'],
   ['새로 걸린 이름표', '.names .new span'],
-  ['되묻는 자리의 숫자', '.tape .here'],
   ['결과 한 줄', '.verdict'],
   ['떨어진 이름표 더미', '.pile'],
   ['한마디', '.word'],

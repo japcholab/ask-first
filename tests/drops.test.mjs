@@ -85,6 +85,17 @@ test('한마디를 더한 답에 없는 이름이 떨어지고 새 이름이 걸
   assert.equal(html.filter((li) => li.includes('fell')).length, 3);
   assert.equal(html.filter((li) => li.includes('new')).length, 2);
 });
+test('사는 물건이 아닌 이름은 새로 걸지 않는다', () => {
+  const withShop = answer(['로켓배송', '마루', '바다 TV Plus', '사랑']);
+  const asked = askedWith(stroller, [
+    questions[0],
+    ['twin', { text: '쌍둥이 유모차 추천해 줘', responses: [withShop] }],
+  ]);
+  assert.deepEqual(
+    countDrops(tape, asked).words[0].fresh.map(([, name]) => name),
+    ['마루', '사랑'],
+  );
+});
 test('이름표는 서로 겹치지 않고, 이미 걸린 이름표를 피한다', () => {
   const near = ['가', '나', '다', '라'].map((name, i) => [40 + i, name]);
   for (const taken of [[], [58], [20, 58]]) {
