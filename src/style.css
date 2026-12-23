@@ -590,6 +590,42 @@ blockquote {
   font-size: 16px;
   padding: 5px 0;
 }
+/* 글 하나를 줄자 하나로 눕힌 것. 앞과 끝에 물은 답의 수를 표시한다. */
+.whole {
+  position: relative;
+  height: 92px;
+  margin: 14px 0 12px;
+  background:
+    repeating-linear-gradient(90deg, rgba(26, 21, 8, 0.7) 0 1px, transparent 1px 2%) 0 48px / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, rgba(26, 21, 8, 0.85) 0 1.5px, transparent 1.5px 10%) 0 48px / 100% 13px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) 0 48px / 100% 44px no-repeat;
+}
+.whole b {
+  position: absolute;
+  top: 0;
+  left: calc(var(--from) * 1%);
+  width: calc((var(--to) - var(--from)) * 1%);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  border-bottom: 4px solid var(--red);
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.whole b:nth-child(2) {
+  justify-content: flex-end;
+}
+.whole i {
+  position: absolute;
+  bottom: 5px;
+  left: calc(var(--at) * 1%);
+  transform: translateX(-50%);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+}
 .strips li {
   display: grid;
   grid-template-columns: 1fr auto;

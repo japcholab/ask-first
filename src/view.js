@@ -16,6 +16,7 @@ export const weekLabel = (week) => {
   return `${month}월 ${day}일 주`;
 };
 /** 화면에서 '12월 20일 / 주'로 줄이 갈리지 않게 묶는다. */
+export const num = (n) => n.toLocaleString('ko');
 export const weekTag = (week) => `<span class="week">${weekLabel(week)}</span>`;
 
 const HANGUL_FIRST = 0xac00;

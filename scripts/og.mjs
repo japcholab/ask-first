@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { load } from './data.mjs';
 import { browser, BASE, share } from './browser.mjs';
 import { slugOf } from '../src/slugs.js';
-import { esc, rowsOf, weekLabel } from '../src/view.js';
+import { esc, num, rowsOf, weekLabel } from '../src/view.js';
 
 const SIZE = { width: 1200, height: 630 };
 const WINDOWS = 5;
@@ -29,7 +29,12 @@ const STYLE = readFileSync('scripts/og.css', 'utf8');
 
 const askedLate = (thing) => `AI는 답을 ${thing.at}% 읽어야 나오는 자리에서 물었어요.`;
 const pages = [
-  { file: 'index', thing: stroller, title: 'AI가 끝에 가서 묻는 것, 먼저 적고 물어보세요', line: askedLate(stroller) },
+  {
+    file: 'index',
+    thing: stroller,
+    title: 'AI가 끝에 가서 묻는 것, 먼저 적고 물어보세요',
+    line: `AI의 답 ${num(data.answers)}편 중 먼저 물은 답은 ${data.first.n}편이에요.`,
+  },
   {
     file: 'measure',
     thing: stroller,
@@ -45,7 +50,7 @@ const pages = [
   {
     file: 'how',
     thing: stroller,
-    title: `답 ${data.answers.toLocaleString('ko')}편 가운데 ${data.asked.toLocaleString('ko')}편이 되물었어요`,
+    title: `답 ${num(data.answers)}편 가운데 먼저 물은 답은 ${data.first.n}편이에요`,
     line: '어떻게 셌는지, 무엇을 세지 않았는지 적었어요.',
   },
   ...things.map((thing) => ({

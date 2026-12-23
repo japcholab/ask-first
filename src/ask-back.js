@@ -62,3 +62,23 @@ export function askBack(text) {
     list: listAfter(lines, found.at(-1)),
   };
 }
+
+const FIRST_PART = 0.25; // 글의 앞 4분의 1
+const DECIDE = /(?:정해|골라)\s*주시면/;
+const TO_ME = /(?:시나요|세요|신가요|건가요)\s*\?$/;
+/**
+ * 추천하기 전에 먼저 물었는지. 앞 4분의 1에서 조건을 알려 달라고 하거나 나에게 묻는다.
+ * 목록 속의 물음표('- 전기가 들어오나요? 없다면 등유 난로')는 고르는 법이라 세지 않는다.
+ */
+export function asksFirst(text) {
+  const lines = bodyLines(text);
+  const end = lines.join('\n').length * FIRST_PART;
+  let start = 0;
+  for (const line of lines) {
+    const asked = (s) =>
+      start + line.indexOf(s) < end && !SHOP.test(s) && (GIVE.test(s) || DECIDE.test(s) || TO_ME.test(s));
+    if (start < end && !BULLET.test(line) && sentences(line).some(asked)) return true;
+    start += line.length + 1;
+  }
+  return false;
+}

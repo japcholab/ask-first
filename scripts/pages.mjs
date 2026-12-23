@@ -5,6 +5,7 @@ import {
   esc,
   josa,
   measureForm,
+  num,
   quotesView,
   rowsOf,
   tagView,
@@ -13,14 +14,13 @@ import {
   weekLabel,
   weekTag,
 } from '../src/view.js';
-import { freshView, kindsView, naverView, shelfList, shelfView, toldView } from './sections.mjs';
+import { freshView, kindsView, lateView, naverView, shelfList, shelfView, toldView } from './sections.mjs';
 
 export const NAME = '진작 물어보지';
 const REPO = 'https://github.com/japcholab/ask-first';
 const CATEGORY_URL = 'https://www.genrank.com/ko-kr/c/products';
 const FONTS =
   'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Nanum+Pen+Script&display=swap';
-const num = (n) => n.toLocaleString('ko');
 const json = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 
 function head({ title, desc, url, image, root, ld, extra = '' }) {
@@ -73,9 +73,9 @@ ${tapeView(thing)}<div class="stub" aria-hidden="true">${tape.at}</div></div>
 <div class="send"><label><span class="sr">물어볼 AI</span><select id="ai">${aiOptions}</select></label><button type="button" class="btn" id="go">복사하고 열기</button></div></div></div></div>`;
 }
 
-export function homePage({ week, thing, things, urlOf, site, lastWeek, fresh, told, naver }) {
+export function homePage({ week, data, before, thing, things, urlOf, site, lastWeek, fresh, told, naver }) {
   const title = `${NAME}: AI가 추천 끝에 묻는 것을 먼저 적는 치수표`;
-  const desc = `AI는 이름부터 대고 맨 끝에 가서 예산을 물어요. 물건 ${things.length}가지에서 AI가 되물은 것을 세어, 먼저 적고 한 번에 물어보는 치수표로 만들었어요. ${weekLabel(week)} GenRank.com 측정.`;
+  const desc = `AI의 답 ${num(data.answers)}편 가운데 먼저 물은 답은 ${data.first.n}편, 끝에 가서 물은 답은 ${num(data.late)}편이에요. 물건 ${things.length}가지에서 AI가 되물은 것을 세어, 먼저 적고 한 번에 물어보는 치수표로 만들었어요. ${weekLabel(week)} GenRank.com 측정.`;
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
@@ -100,6 +100,7 @@ export function homePage({ week, thing, things, urlOf, site, lastWeek, fresh, to
 <section class="part" id="keep" hidden><h2>내 치수</h2><p>물건이 바뀌어도 그대로인 것이에요. 다음 치수표에는 처음부터 적혀 있어요. 이 기기에만 있어요.</p><ul class="keep"></ul><button type="button" class="line" id="wipe">모두 지우기</button></section>
 ${quotesView(thing, week)}
 ${measureForm()}
+${lateView(data, before, week)}
 ${toldView(told, week)}
 <section class="part" id="all"><h2>물건이 바뀌면 묻는 것도 달라요</h2><p>물건 ${things.length}가지를 갈래로 묶어 AI가 가장 많이 물은 것을 적었어요. 누르면 물건마다 치수표가 있어요. ${weekTag(week)}</p>${kindsView(things, urlOf)}<p class="src">출처: <a href="${CATEGORY_URL}">GenRank.com 제품 질문</a></p></section>
 ${freshView(fresh, week, lastWeek, urlOf)}
@@ -198,13 +199,14 @@ export function howPage(o) {
     ...o,
     path: 'how',
     title: '잰 법',
-    desc: `AI의 답 ${num(data.answers)}편에서 되묻는 말을 찾아 센 방법과, 세지 않은 것. ${weekLabel(week)}.`,
-    body: `<section class="part"><h1>답 ${num(data.answers)}편 가운데<br>${num(data.asked)}편이 되물었어요</h1>
-<p>GenRank.com이 ${weekLabel(week)}에 물건을 물은 질문 ${data.questions}개의 답을 받아 읽었어요. 되묻는 말은 답을 ${data.at}% 읽은 자리에서 시작했고(가운뎃값), 그 앞에 이름을 평균 ${data.namesBefore}개 댔어요. 이름은 글자 그대로 찾은 것만 세었으니 실제로는 더 많아요.</p>
+    desc: `AI의 답 ${num(data.answers)}편 가운데 먼저 물은 답은 ${data.first.n}편이에요. 되묻는 말을 찾아 센 방법과 세지 않은 것. ${weekLabel(week)}.`,
+    body: `<section class="part"><h1>답 ${num(data.answers)}편 가운데<br>먼저 물은 답은 ${data.first.n}편이에요</h1>
+<p>GenRank.com이 ${weekLabel(week)}에 물건을 물은 질문 ${data.questions}개의 답을 받아 읽었어요. ${num(data.asked)}편이 내 조건을 되물었고, 그중 ${num(data.late)}편은 글을 80% 넘게 쓴 뒤였어요. 되묻는 말이 시작한 자리의 가운뎃값은 ${data.at}%이고, 그 앞에 이름을 평균 ${data.namesBefore}개 댔어요. 이름은 글자 그대로 찾은 것만 세었으니 실제로는 더 많아요.</p>
 <table class="rows"><caption class="sr">AI마다 되물은 답</caption><tbody>${byAi.map((a) => `<tr><th scope="row">${a.name}</th><td>${a.total}편 중 ${a.asked}편</td></tr>`).join('')}</tbody></table>
 <p class="src">출처: <a href="${CATEGORY_URL}">GenRank.com 제품 질문</a>, ${weekTag(week)}</p></section>
 <section class="part"><h2>어떻게 셌나요</h2>
 <p>답의 마지막 열 줄에서 “알려 주시면”, “말씀해 주세요”처럼 부탁하는 말과 내 조건을 묻는 물음표를 찾아요. 쉼표와 괄호로 나눠 예산, 아이 나이, 놓을 자리 같은 칸에 넣어요. 자리는 출처 주소를 뺀 글 전체를 100으로 놓고 잰 거예요.</p>
+<p>먼저 물은 답은 글의 앞 4분의 1에서 따로 찾아요. “전기가 들어오나요? 없다면 등유 난로”처럼 고르는 법을 적은 목록은 세지 않아요.</p>
 <h3>세지 않은 것</h3><p>“후기를 찾아드릴까요?” 같은 제안, “가볍게 들고 다니고 싶다면?” 같은 소제목, 매장에 문의하라는 안내, “조건을 알려 주세요”처럼 무엇을 묻는지 드러나지 않는 말.</p>
 <h3>틀릴 수 있는 것</h3><p>말의 모양으로 찾기 때문에 놓치는 물음이 있어요. 한 물건에 질문이 1개에서 12개뿐이라 횟수가 적은 칸은 다음 주에 순서가 바뀔 수 있어요. 피부 타입은 적어도 절반쯤 더 자세히 물었어요. 규칙과 시험은 <a href="${REPO}">코드</a>에 있어요.</p></section>
 ${toldView(told, week)}${naverView(naver)}`,
@@ -221,7 +223,7 @@ export const llmsText = ({ week, data, things, site }) => `# ${NAME}
 
 > AI가 물건을 추천한 뒤 되묻는 것을 세어, 먼저 적고 물어보게 만든 치수표. 출처: GenRank.com, ${weekLabel(week)}.
 
-AI의 답 ${data.answers}편 중 ${data.asked}편이 추천을 마친 뒤 사용자의 조건을 되물었습니다.
+AI의 답 ${data.answers}편 중 ${data.asked}편이 사용자의 조건을 되물었습니다. 글의 앞 4분의 1에서 먼저 물은 답은 ${data.first.n}편, 글을 80% 넘게 쓴 뒤에 물은 답은 ${data.late}편입니다.
 
 ## 물건마다 AI가 되묻는 것
 

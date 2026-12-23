@@ -1,7 +1,7 @@
 // 답에서 되묻는 말을 찾고, 무엇을 물었는지 가르는 규칙. 예문은 AI가 쓰는 말투를 본떠 지었다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { askBack } from '../src/ask-back.js';
+import { askBack, asksFirst } from '../src/ask-back.js';
 import { kindOf } from '../src/kinds.js';
 import { pieces } from '../src/pieces.js';
 
@@ -61,4 +61,17 @@ test('내 조건을 묻는 말이 아니면 세지 않는다', () => {
       '노트북 세 가지를 골랐어요.\n가볍게 들고 다니는 게 최고라면?\nLG 그램이 좋아요.\nAS가 편하고 갤럭시와 이어 쓰고 싶다면?\n갤럭시북이 좋아요.',
   };
   for (const [name, text] of Object.entries(notAsking)) assert.equal(askBack(text), null, name);
+});
+
+const body = '\n- 가: 넓고 조용해요.\n- 나: 값이 싸요.\n- 다: 오래 타요.'.repeat(4);
+test('추천하기 전에 먼저 물은 답을 가려낸다', () => {
+  assert.ok(asksFirst(`세단은 예산과 용도에 따라 달라서 먼저 알려주시면 더 좁혀 드릴게요.${body}`));
+  assert.ok(asksFirst(`어느 지역에서 찾으시나요? 지역을 알려주시면 찾아볼게요.`));
+  assert.ok(asksFirst(`악기 종류를 정해 주시면 좁혀 드릴 수 있어요. 기타부터 적을게요.${body}`));
+});
+test('끝에 가서 물은 답과 고르는 법은 먼저 물은 답이 아니다', () => {
+  assert.equal(asksFirst(`세 가지를 골랐어요.${body}\n예산을 알려주시면 더 좁혀 드릴게요.`), false);
+  assert.equal(asksFirst(`먼저 볼 것이에요.\n- 영하권에서 쓰실 건가요? 그렇다면 등유 난로가 나아요.${body}`), false);
+  assert.equal(asksFirst(`"위스키파이신가요?" 묵직한 와인이에요.${body}`), false);
+  assert.equal(asksFirst(`용도가 무엇인지에 따라 달라요. 용도별로 적을게요.${body}`), false);
 });

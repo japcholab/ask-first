@@ -74,6 +74,13 @@ test('한 주 전체에서 AI마다 되물은 답을 센다', () => {
   assert.deepEqual([week.questions, week.answers, week.asked], [2, 4, 3]);
   assert.deepEqual(week.askedBy, { claude: 2, gpt: 1 });
 });
+test('먼저 물은 답과 끝에 가서 물은 답을 따로 센다', () => {
+  const first = { m: GPT, e: [], t: `예산부터 알려주시면 골라 드릴게요.\n${'- 살펴볼 점을 적었어요.\n'.repeat(12)}` };
+  const long = { m: CLAUDE, e: [], t: `${'- 살펴볼 점을 적었어요.\n'.repeat(30)}예산을 알려주시면 더 좁혀 드릴게요.` };
+  const week = countWeek('2026-12-20', { a: ask('유모차 추천해 줘', first, long), b: ask('유모차는?', long) });
+  assert.deepEqual(week.first, { n: 1, questions: [{ slug: 'a', text: '유모차 추천해 줘' }] });
+  assert.equal(week.late, 2);
+});
 
 test('같은 말도 물건에 따라 다른 칸에 넣는다', () => {
   const first = (name, question, end) => countOne(name, { q: ask(question, say(CLAUDE, end)) }).fields[0].label;

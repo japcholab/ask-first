@@ -15,7 +15,7 @@ const weeksIn = (dir) =>
     : [];
 
 export function load() {
-  const week = weeksIn('data/weeks').at(-1);
+  const [week, weekBefore] = weeksIn('data/weeks').reverse();
   if (!week) throw new Error('data/weeks에 세어 둔 답이 없어요. npm run fetch와 npm run count를 먼저 실행하세요.');
   const data = read(`data/weeks/${week}.json`);
   const things = data.things
@@ -34,6 +34,7 @@ export function load() {
     things,
     told: data.told,
     lastWeek,
+    before: weekBefore ? read(`data/weeks/${weekBefore}.json`) : null,
     naver: { ...naver, questions: naver.slugs.map(withText) },
     fresh: lastWeek ? countFresh(things, maps.at(-1)[1], maps.at(-2)[1]) : [],
   };

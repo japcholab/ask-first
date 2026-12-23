@@ -129,7 +129,8 @@ await share(SIZES, SIZES.length, async ([width, height]) => {
 await browser.close();
 const order = SCREENS.map(([name]) => name);
 rows.sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name) || a.width - b.width);
-const passes = (r) => r.over <= 0 && !r.piled && r.font.v >= LIMIT.font && r.tap.v >= LIMIT.tap && r.contrast.v >= LIMIT.contrast;
+const passes = (r) =>
+  r.over <= 0 && !r.piled && r.font.v >= LIMIT.font && r.tap.v >= LIMIT.tap && r.contrast.v >= LIMIT.contrast;
 const failed = rows.filter((r) => !passes(r));
 
 mkdirSync('docs', { recursive: true });

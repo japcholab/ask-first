@@ -1,5 +1,6 @@
 // 한 주의 답을 물건마다 센다.
 // 공개하는 것은 센 수, 되물은 문장 하나, 대표 답에서 이름이 나온 자리뿐이다. 답 원문은 남기지 않는다.
+import { asksFirst } from './ask-back.js';
 import { kindById } from './kinds.js';
 import { nameOf } from './names.js';
 import { pickOptions } from './options.js';
@@ -8,6 +9,7 @@ import { cleanText, pickTape } from './tape-pick.js';
 import { THINGS, thingsOf } from './things.js';
 
 const QUOTE_MAX = 120;
+const LATE_PART = 80; // 글을 이만큼 쓴 뒤에 물으면 '끝에 가서 물었다'고 본다.
 const add = (map, key) => map.set(key, (map.get(key) || 0) + 1);
 const tally = (list) => {
   const map = new Map();
@@ -76,6 +78,10 @@ export function countWeek(week, raw) {
   const reads = all.flatMap(([, q]) => q.responses.map((r) => readAnswer(r)));
   const asked = reads.filter((r) => r.asked);
   const names = asked.reduce((n, r) => n + r.names.length, 0);
+  const first = all
+    .map(([slug, q]) => ({ slug, text: q.text, n: q.responses.filter((r) => asksFirst(r.t)).length }))
+    .filter((q) => q.n)
+    .sort((a, b) => b.n - a.n);
   const about = (thing) => all.filter(([, q]) => thingsOf(q.text).includes(thing));
   return {
     week,
@@ -84,6 +90,8 @@ export function countWeek(week, raw) {
     asked: asked.length,
     answersBy: Object.fromEntries(tally(reads.map((r) => r.ai))),
     askedBy: Object.fromEntries(tally(asked.map((r) => r.ai))),
+    first: { n: first.reduce((sum, q) => sum + q.n, 0), questions: first.map(({ slug, text }) => ({ slug, text })) },
+    late: asked.filter((r) => r.at >= LATE_PART).length,
     at: median(asked.map((r) => r.at)),
     namesBefore: Math.round((names / Math.max(1, asked.length)) * 10) / 10,
     things: THINGS.map((thing) => countThing(thing, about(thing))).filter((t) => t.asked),

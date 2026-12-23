@@ -1,5 +1,5 @@
 // 짓는 때만 쓰는 조각: 견준 결과와 물건 목록. 브라우저로는 완성된 HTML만 보낸다.
-import { askedList, askLink, esc, labelOf, questionUrl, weekLabel, weekTag } from '../src/view.js';
+import { askedList, askLink, esc, labelOf, num, questionUrl, weekLabel, weekTag } from '../src/view.js';
 
 const THINNEST = 0.8; // 0에 가까운 막대도 눈에 보이게 하는 폭(%)
 function strip(label, { asked, answers }) {
@@ -16,6 +16,19 @@ export function toldView({ budget, child }, week) {
 <h3>되물으면서 아이 나이를 물은 답</h3><ul class="strips">${strip('나이를 적은 질문', child.told)}${strip('안 적은 질문', child.untold)}</ul>
 ${askedList(`예산이나 아이 나이를 적은 질문 ${written.length}개`, written)}
 <p class="src">출처: ${askLink(written[0].slug, written[0].text)} 등 GenRank.com의 질문</p></section>`;
+}
+
+/** 먼저 묻는 답은 드물고 거의 다 끝에 가서 묻는다는 근거. 글 하나를 줄자 하나로 놓고 앞과 끝에 표시한다. */
+export function lateView({ answers, first, late, namesBefore }, before, week) {
+  const change = before
+    ? `${weekLabel(before.week)}에는 ${num(before.answers)}편 중 ${before.first.n}편이었어요. `
+    : '';
+  return `<section class="part" id="late"><h2>추천하기 전에 먼저 물은 답은 ${num(answers)}편 중 ${first.n}편이에요</h2>
+<p>${num(late)}편은 글을 80% 넘게 쓴 뒤에 물었어요. 되물은 답은 그 앞에 이름을 평균 ${namesBefore}개 댔어요. ${weekTag(week)}</p>
+<div class="whole" role="img" aria-label="글 하나를 100으로 볼 때 앞 25 안에서 물은 답 ${first.n}편, 80을 넘긴 뒤 물은 답 ${num(late)}편"><b style="--from:0;--to:25">${first.n}편</b><b style="--from:80;--to:100">${num(late)}편</b><i style="--at:25">25</i><i style="--at:80">80</i></div>
+<p>${change}AI가 먼저 묻게 되면 이 치수표는 필요 없어져요. 그날이 오는지 매주 다시 세고 있어요.</p>
+${askedList(`먼저 물은 답이 있는 질문 ${first.questions.length}개`, first.questions)}
+<p class="src">출처: ${askLink(first.questions[0].slug, first.questions[0].text)} 등 GenRank.com의 질문</p></section>`;
 }
 
 const COUNT = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱'];

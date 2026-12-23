@@ -1,5 +1,5 @@
 // 받아 둔 답을 센다. 실행: npm run count (가장 최근 주) / node scripts/count.mjs 2026-12-20
-//   data/weeks/<주>.json  물건마다 되물은 칸, 횟수, 되물은 문장 하나
+//   data/weeks/<주>.json  물건마다 되물은 칸, 횟수, 되물은 문장 하나. 지난 주는 합계만 남긴다.
 //   data/asked/<주>.json  질문마다 AI가 되물은 칸의 이름. 다음 주와 견주는 데 쓴다.
 // 답 원문(data/raw)은 이 컴퓨터에만 두고 저장소에 올리지 않는다.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -32,6 +32,11 @@ for (const w of kept)
 const raw = read(`data/raw/${week}.json`);
 const result = { ...countWeek(week, raw), told: countTold(raw) };
 save(`data/weeks/${week}.json`, result);
+// 지난 주는 이번 주와 견줄 합계만 남긴다. 물건마다 센 것은 가장 최근 주만 쓴다.
+for (const w of weeksIn('data/weeks').filter((w) => w < week)) {
+  const { things, ...sums } = read(`data/weeks/${w}.json`);
+  if (things) save(`data/weeks/${w}.json`, sums);
+}
 
 const { budget, child } = result.told;
 const pair = ({ told, untold }) =>
