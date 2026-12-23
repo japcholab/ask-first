@@ -85,6 +85,7 @@ const aiOptions = AIS.filter((a) => ASKABLE.includes(a.id))
   .join('');
 /** 작업대: 왼쪽에 줄자와 한마디, 오른쪽에 치수표. 휴대폰에서는 줄자를 올리면 치수표가 나온다. first는 처음부터 떨어뜨려 둘 한마디의 순서. */
 function table({ h1, thing, week, root, first }) {
+  const picked = first === undefined ? '' : `‘${esc(thing.words[first].word)}’까지 `;
   return `<div class="table"><div class="left"><p class="notice" id="news" hidden></p><h1 id="h">${h1}</h1>
 ${tapeView(thing, week, first)}<div class="stub" aria-hidden="true">${thing.tape.at}</div>
 ${wordsView(thing, root, first)}<p id="source" role="status" hidden></p></div>
@@ -92,7 +93,7 @@ ${wordsView(thing, root, first)}<p id="source" role="status" hidden></p></div>
 <div class="go"><p class="say" id="say">${esc(thing.name)} 추천해 줘. ${rowsOf(thing)
     .map((f) => esc(f.label))
     .join(', ')}</p>
-<div class="send"><label><span class="sr">물어볼 AI</span><select id="ai">${aiOptions}</select></label><button type="button" class="btn" id="go">복사하고 열기</button></div></div></div></div>`;
+<div class="send"><label><span class="sr">물어볼 AI</span><select id="ai">${aiOptions}</select></label><button type="button" class="btn" id="go">${picked}${picked ? '' : '먼저 '}적고 물어보기</button></div></div></div></div>`;
 }
 
 const twoLines = (lines) => lines.map(esc).join('<br>');
@@ -131,7 +132,7 @@ ${bodyTag(thing)}<div class="cloth">${top('./', '다른 물건 고르기')}<main
 <div class="board">
 <section class="part" id="rail" hidden><h2>걸어 둔 치수표</h2><p>누르면 적어 둔 채로 펴져요. 새 측정이 나오면 그 사이에 떨어진 이름을 여기에 적어 드려요.</p><ul class="rail"></ul></section>
 <section class="part" id="keep" hidden><h2>내 치수</h2><p>물건이 바뀌어도 그대로인 것이에요. 다음 치수표에는 처음부터 적혀 있어요. 이 기기에만 있어요.</p><ul class="keep"></ul><button type="button" class="line" id="wipe">모두 지우기</button></section>
-${tryView(things, './')}
+${tryView(things, week, './')}
 ${leftView({ left: data.left, again }, week, './')}
 ${lateView(data, before, week)}
 ${changedView(things, fresh, week, lastWeek, urlOf)}

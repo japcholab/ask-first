@@ -59,7 +59,7 @@ const POPULAR = [
 /** 이름이 가장 많이 떨어지는 한마디. 같으면 짧은 말을 고른다. */
 const sharpest = ({ words }) => [...words].sort((a, b) => a.left - b.left || a.word.length - b.word.length)[0];
 /** 많이 찾는 물건마다 이름이 가장 많이 떨어지는 한마디 하나씩. */
-export function tryView(things, root) {
+export function tryView(things, week, root) {
   const cards = POPULAR.map((name) => things.find((t) => t.name === name && t.words.length && !t.tape.word))
     .filter(Boolean)
     .map((thing) => {
@@ -67,8 +67,9 @@ export function tryView(things, root) {
       return `<li><a href="${wordUrl(root, slug)}"><b>${esc(thing.name)}</b><span class="hand">${esc(word)}</span><small>${fellOf(thing.tape.total, left)} 떨어짐</small></a></li>`;
     });
   return `<section class="part" id="try"><h2>다른 이름도 떨어뜨려 보세요</h2>
-<p>물건마다 이름이 가장 많이 떨어지는 한마디예요. 물건 ${things.length}가지에 한마디 ${num(things.reduce((n, t) => n + t.words.length, 0))}개가 있어요.</p>
-<ul class="tries">${cards.join('')}</ul><button type="button" class="btn dark" id="pick-more">물건 ${things.length}가지 모두 보기</button></section>`;
+<p>물건마다 이름이 가장 많이 떨어지는 한마디예요. 물건 ${things.length}가지에 한마디 ${num(things.reduce((n, t) => n + t.words.length, 0))}개가 있고, 한마디마다 쪽이 따로 있어 그대로 보낼 수 있어요.</p>
+<ul class="tries">${cards.join('')}</ul><button type="button" class="btn dark" id="pick-more">물건 ${things.length}가지 모두 보기</button>
+<p class="src">출처: <a href="${CATEGORY_URL}">GenRank.com 제품 질문</a>, ${weekTag(week)}</p></section>`;
 }
 
 /** 이 물건의 한마디마다 남은 이름. */

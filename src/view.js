@@ -187,7 +187,7 @@ export function tagView(thing, week) {
     .slice(0, ROWS_SHOWN)
     .map((f) => `${esc(f.label)} ${f.n}번`);
   return `<section class="tag" id="tag" aria-label="${esc(thing.name)} 치수표"><h2>${esc(thing.name)} 치수표</h2>
-<p class="by">AI ${Object.keys(thing.ais).length}곳이 ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. 많이 물은 것부터예요. ${weekTag(week)}</p>
+${thing.words.length ? '<p class="after">이름을 떨어뜨려 봤다면, 여기에 적고 다시 물어보세요.</p>\n' : ''}<p class="by">AI ${Object.keys(thing.ais).length}곳이 ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. 많이 물은 것부터예요. ${weekTag(week)}</p>
 ${wordRow(thing)}${rows.map((f) => rowView(f, thing)).join('\n')}
 <button type="button" class="btn ask-around" id="ask-around">모르는 칸은 아는 사람에게 물어보기</button>
 <p class="rest">${rare.length ? `드물게 묻는 것: ${rare.join(', ')}<br>` : ''}적은 것은 이 기기에만 남아요. 아이 나이나 집 크기처럼 그대로인 것은 다음 물건에도 적혀 있어요.</p>

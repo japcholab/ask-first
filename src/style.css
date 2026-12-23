@@ -494,6 +494,10 @@ body:not(.dropped) #share {
   background: var(--wool);
   box-shadow: 0 0 0 4px #cdbb91;
 }
+/* 줄자와 치수표가 나란히 보이는 넓은 화면에서만 둘의 순서를 말로 알린다. */
+.tag .after {
+  display: none;
+}
 .tag h2 {
   font-size: 23px;
   line-height: 1.3;
@@ -1380,6 +1384,11 @@ dialog h3 {
     margin: 0 14px 0;
     padding: 44px 26px 20px;
   }
+  .tag .after {
+    display: block;
+    margin: 6px 0 2px;
+    font-weight: 600;
+  }
   .go {
     padding: 14px 14px 16px;
     background: var(--wool);
@@ -1397,6 +1406,10 @@ dialog h3 {
   }
   .verdict {
     font-size: 23px;
+  }
+  /* 결과의 글자가 커진 만큼 자리를 미리 잡아, 눌러도 한마디가 움직이지 않는다. */
+  .has-words .end {
+    min-height: 140px;
   }
   .part {
     padding: 40px 0;
