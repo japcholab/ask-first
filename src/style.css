@@ -874,14 +874,29 @@ textarea::placeholder {
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding: 14px var(--pad) 6px;
-  margin: 0 calc(var(--pad) * -1);
+  padding: 16px var(--pad) 6px;
+  margin: 14px calc(var(--pad) * -1) 0;
   scroll-snap-type: x proximity;
   border-top: 3px solid var(--tag-ink);
 }
-.rail a {
+.rail li {
+  position: relative;
   flex: none;
-  width: 138px;
+  display: flex;
+}
+/* 봉에 묶은 끈 */
+.rail li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 1px);
+  top: -16px;
+  height: 31px;
+  border-left: 2px solid var(--tag-dim);
+}
+.rail a {
+  display: block;
+  width: 146px;
   padding: 30px 12px 12px;
   background: var(--tag);
   text-decoration: none;

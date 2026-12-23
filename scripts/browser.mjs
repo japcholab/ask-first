@@ -16,6 +16,21 @@ export async function open(path = '/', options = PHONE, before = async () => {})
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
+const TAGS = {
+  유모차: { values: { budget: '20~30만 원대' }, day: '2026-12-20', filled: 3, asks: ['child', 'budget', 'use', 'car'] },
+  카시트: {
+    values: { budget: '30~40만 원대' },
+    day: '2026-12-02',
+    filled: 2,
+    asks: ['budget', 'child', 'car', 'child-size', 'use'],
+  },
+};
+/** 전에 치수표 두 장을 걸어 둔 사람이 다시 온 때. open의 before에 넣는다. */
+export const cameBack = (page) =>
+  page.addInitScript(
+    (saved) => localStorage.setItem('ask-first.v1', saved),
+    JSON.stringify({ keep: { child: '2026-04', room: '20평대' }, tags: TAGS, ai: 'gpt' }),
+  );
 /** 일을 여러 창에 나눠 맡긴다. */
 export async function share(jobs, workers, work) {
   const left = [...jobs];

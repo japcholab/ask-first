@@ -26,7 +26,9 @@ for (const f of readdirSync('src').filter((n) => n.endsWith('.js'))) cpSync(`src
 cpSync('src/style.css', `${OUT}/style.css`);
 cpSync('assets/icon.svg', `${OUT}/icon.svg`);
 if (existsSync('assets/og')) cpSync('assets/og', `${OUT}/og`, { recursive: true });
+// 새벽 작업의 확인 결과. 아직 확인한 적이 없으면 세어 둔 주로 지었다고만 남긴다.
 if (existsSync('data/status.json')) cpSync('data/status.json', `${OUT}/data/status.json`);
+else put('data/status.json', JSON.stringify({ ok: true, week }));
 
 put(
   'index.html',

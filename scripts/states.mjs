@@ -1,7 +1,7 @@
 // docs에 넣을 화면 캡처: 휴대폰 화면 넷(phone.png)과 느림·오류·빈 결과 여섯(states.png). 오류는 실제 화면에 정해 둔 응답을 넣어 찍는다.
 // 실행 방법은 scripts/browser.mjs에 있다.
 import { mkdirSync } from 'node:fs';
-import { browser, open, PHONE } from './browser.mjs';
+import { browser, cameBack, open, PHONE } from './browser.mjs';
 
 const STRIP = 250; // 오류 화면에서 남길 높이
 const answerWith = (status, body) => (page) =>
@@ -83,14 +83,18 @@ const quotes = async (page) => {
   await page.evaluate(() => document.querySelector('#quotes').scrollIntoView());
   await page.waitForTimeout(200);
 };
+const rail = async (page) => {
+  await page.evaluate(() => document.querySelector('#rail').scrollIntoView());
+  await page.waitForTimeout(200);
+};
 const phones = await Promise.all(
   [
     ['줄자가 나온 첫 화면', '/'],
     ['줄자를 올려 편 치수표', '/', fill],
     ['AI가 물은 말', '/', quotes],
-    ['TV 쪽', '/tv/'],
-  ].map(async ([title, path, act]) => {
-    const page = await open(path);
+    ['다시 왔을 때: 걸어 둔 치수표와 내 치수', '/', rail, cameBack],
+  ].map(async ([title, path, act, before]) => {
+    const page = await open(path, PHONE, before);
     await page.waitForTimeout(300);
     if (act) await act(page);
     return [title, await page.screenshot()];

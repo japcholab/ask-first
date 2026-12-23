@@ -1,6 +1,6 @@
 // 휴대폰 여섯 폭에서 쪽마다 넘침, 글자 크기, 누르는 자리, 대비를 재서 docs/phone.md에 적는다. 실행 방법은 scripts/browser.mjs에 있다.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { browser, open, share } from './browser.mjs';
+import { browser, cameBack, open, share } from './browser.mjs';
 
 const SIZES = [
   [320, 568],
@@ -33,6 +33,7 @@ const pick = async (page) => {
 const SCREENS = [
   ['첫 화면, 줄자', '/'],
   ['첫 화면, 편 치수표', '/', roll],
+  ['다시 온 첫 화면, 걸어 둔 치수표', '/', undefined, cameBack],
   ['물건 쪽: 강아지 사료', '/dog-food/', roll],
   ['물건 고르기', '/', pick],
   ['받은 답 재기', '/measure/', paste],
@@ -114,10 +115,11 @@ const layout = (parts) =>
 const rows = [];
 let parts = [];
 await share(SIZES, SIZES.length, async ([width, height]) => {
-  for (const [name, path, act] of SCREENS) {
-    const page = await open(path, { viewport: { width, height }, isMobile: true, hasTouch: true, locale: 'ko-KR' });
+  const phone = { viewport: { width, height }, isMobile: true, hasTouch: true, locale: 'ko-KR' };
+  for (const [name, path, act, before] of SCREENS) {
+    const page = await open(path, phone, before);
     if (act) await act(page);
-    else if (width === 390 && path === '/') parts = await page.evaluate(layout, PARTS);
+    if (width === 390 && name === SCREENS[0][0]) parts = await page.evaluate(layout, PARTS);
     rows.push({ name, width, height, ...(await page.evaluate(measure)) });
     await page.context().close();
   }
@@ -135,7 +137,7 @@ writeFileSync(
 
 \`npm run phone\`이 화면 ${SCREENS.length}가지를 휴대폰 폭 ${SIZES.length}가지로 열어 잰 값입니다. 접어 둔 목록도 모두 펼치고 쟀습니다. 기준은 옆으로 넘침 0px, 글자 ${LIMIT.font}px 이상, 누르는 자리 높이 ${LIMIT.tap}px 이상, 글자 대비 ${LIMIT.contrast}:1 이상입니다. ${rows.length}칸 중 **${rows.length - failed.length}칸이 통과**했습니다. 문장 속 링크는 WCAG 2.5.8의 예외라 누르는 자리에서 뺐습니다.
 
-![왼쪽부터 줄자가 나온 첫 화면, 편 치수표, AI가 물은 말, TV 쪽](phone.png)
+![왼쪽부터 줄자가 나온 첫 화면, 편 치수표, AI가 물은 말, 다시 왔을 때](phone.png)
 
 ## 첫 화면의 배치 (390×844)
 
