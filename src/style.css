@@ -1062,6 +1062,7 @@ dialog h3 {
     background: var(--wool);
     border-top: 1.5px dashed rgba(245, 242, 234, 0.4);
     padding-top: 12px;
+    box-shadow: 0 2px 0 var(--wool); /* 배율이 소수인 휴대폰에서 아래로 치수표가 한 줄 비친다. */
   }
 }
 @media (min-width: 1000px) {
