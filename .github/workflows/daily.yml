@@ -1,0 +1,38 @@
+# 매일 새벽 0시 20분(한국 시간)에 새로 끝난 측정 주가 있는지 보고, 있으면 답을 받아 다시 센다.
+name: 새 측정 확인하고 다시 짓기
+on:
+  schedule: [{ cron: '20 15 * * *' }]
+  workflow_dispatch:
+  push: { branches: [main], paths-ignore: ['data/**'] }
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: daily, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    env: { TZ: Asia/Seoul }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: 새 주의 답 받기 (실패해도 세어 둔 것으로 계속하고, 이유는 화면에 적는다)
+        continue-on-error: true
+        env: { GENRANK_API_KEY: '${{ secrets.GENRANK_API_KEY }}' }
+        run: node scripts/fetch.mjs
+      - name: 받은 답 세기
+        run: node scripts/count.mjs
+      - name: 짓고 시험하기
+        env: { SITE_URL: '${{ steps.pages.outputs.base_url }}' }
+        run: node scripts/build.mjs && node --test "tests/*.test.mjs"
+      - name: 센 결과만 저장 (답 원문은 올리지 않는다)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/weeks data/asked
+          git diff --cached --quiet || (git commit -m "chore: 새 측정 주의 답 세기" && git push)
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
