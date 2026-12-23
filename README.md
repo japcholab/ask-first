@@ -2,7 +2,7 @@
 
 **AI가 추천한 이름을 줄자에 걸어 두고, 내 사정 한마디를 누르면 그 말을 더한 답에 없는 이름이 떨어집니다. 무엇이 남는지 본 다음, 사정을 먼저 적어 다시 물어봅니다.**
 
-**써 보기: https://japcholab.github.io/ask-first/** · [시연 영상](https://www.youtube.com/watch?v=hofm_A1afQw)
+**써 보기: https://japcholab.github.io/ask-first/** · [시연 영상](https://www.youtube.com/watch?v=s_YP-hBcx-E)
 
 ![왼쪽부터 첫 화면, ‘쌍둥이’를 눌러 이름 셋이 떨어진 화면, 한마디까지 적은 치수표, 다시 왔을 때 그사이 떨어진 이름](docs/phone.png)
 
