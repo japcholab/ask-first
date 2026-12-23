@@ -15,7 +15,13 @@ export const bodyLines = (text) =>
 // 내 조건을 묻는 말은 '알려 주시면'처럼 부탁하거나 물음표로 끝난다.
 export const GIVE =
   /(?:알려|말씀해|말해|공유해|남겨|적어)\s*(?:주시면|주면|주세요|주시겠어요|주시겠습니까|주실래요|줄래요|주시기)/;
-const QUESTION = /[가-힣)]\s*\?/;
+// 나에게 묻는 말은 "요?"나 "야?"로 끝난다. '어떤 걸 사야 할까?'는 소제목이거나 혼잣말이다.
+// 물음표 앞에 보기가 붙기도 한다: '어떤 맛 찾으세요—오렌지, 사과 중에?'
+const QUESTION = /(?:요|니까|죠|야)\s*(?:\([^)]*\)|[—–-][^?]*)?\s*\?/;
+// 따옴표 속 물음은 남의 말이다: '주변에서 "이거 뭐지?"라는 말을 들어요'. 문장을 나누면 따옴표의 한쪽이 다른 문장에 있기도 하다.
+const QUOTED = /"[^"]*"|“[^”]*”|'[^']*'|‘[^’]*’/g;
+const HALF_QUOTED = /(?:^|[\s(*>])["“'‘][^"”'’]*$|^[^"“”'‘’]*\?["”'’]/g;
+const isQuestion = (s) => QUESTION.test(s.replace(QUOTED, ' ').replace(HALF_QUOTED, ' '));
 // 물음표가 있어도 내 조건을 묻는 말이 아닌 것
 const OFFER = /(?:드릴까요|볼까요|할까요|일까요|을까요|될까요)\s*\?/; // '후기를 찾아드릴까요?'는 제안이다.
 const HEADING = /(?:다면|라면|으면|려면|때|분|경우)\s*\?/; // '휴대성이 최고라면?'은 고르는 법의 소제목이다.
@@ -27,8 +33,8 @@ const BULLET = /^[-*•·]\s*|^\d+[.)]\s*/;
 const LIST_FOLLOWS = /아래|다음|알려\s*주시면\s*:?$|[:：]$|주세요[.:]?$|주시겠어요\?$/;
 
 export const sentences = (line) => line.split(/(?<=[.!?])\s+/);
-const onlyQuestion = (s) => QUESTION.test(s) && !GIVE.test(s);
-const asks = (s) => !SHOP.test(s) && (GIVE.test(s) || (QUESTION.test(s) && !OFFER.test(s) && !HEADING.test(s)));
+const onlyQuestion = (s) => isQuestion(s) && !GIVE.test(s);
+const asks = (s) => !SHOP.test(s) && (GIVE.test(s) || (isQuestion(s) && !OFFER.test(s) && !HEADING.test(s)));
 
 /** '아래 내용을 알려 주시겠어요?' 뒤에 바로 이어지는 목록 */
 function listAfter(lines, last) {
@@ -42,7 +48,7 @@ function listAfter(lines, last) {
 }
 /**
  * 되묻는 말이 없으면 null.
- * at은 글 전체를 100으로 볼 때 되묻기 시작하는 자리, said는 되물은 문장, list는 그 아래 목록이다.
+ * at은 글 전체를 100으로 볼 때 되묻기 시작하는 자리(part는 반올림하지 않은 비율), said는 되물은 문장, list는 그 아래 목록이다.
  */
 export function askBack(text) {
   const lines = bodyLines(text);
@@ -55,9 +61,10 @@ export function askBack(text) {
   }
   if (!found.length) return null;
   const body = lines.join('\n');
-  const start = body.indexOf(found[0].text);
+  const part = body.indexOf(found[0].text) / Math.max(1, body.length);
   return {
-    at: Math.round((start / Math.max(1, body.length)) * 100),
+    part,
+    at: Math.round(part * 100),
     said: found.map((f) => f.text).join(' '),
     list: listAfter(lines, found.at(-1)),
   };

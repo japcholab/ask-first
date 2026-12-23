@@ -50,6 +50,12 @@ test('출처와 굵은 글씨 표시를 빼고, 길면 줄인다', () => {
   assert.ok(long.length <= 101 && long.endsWith('…'), long);
 });
 
+test('출처 번호는 지우고, 파는 곳 안내는 까닭으로 옮기지 않는다', () => {
+  const text = '가온은 접이식 유모차 목록 _xqEma7S9Aoio5NoPsLbosQ0_32 에서 가장 작게 접히는 모델이에요.';
+  assert.equal(said(text, '가온'), '가온은 접이식 유모차 목록에서 가장 작게 접히는 모델이에요.');
+  assert.equal(said('가온 유모차는 어느 가게의 유모차 목록에서 확인할 수 있습니다.', '가온'), null);
+});
+
 const { things } = load();
 test('줄자에 거는 이름마다 한 말이 있고, 백 자를 조금 넘지 않는다', () => {
   const hung = things.flatMap(({ tape, words }) => [...tape.names, ...words.flatMap((w) => w.fresh)]);

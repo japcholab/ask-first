@@ -50,6 +50,7 @@ export function inContext(id, thing, { word, options = [], said }) {
   if (kind === '반려동물' && !NOT_THE_PET.test(said)) return PET_FIELDS[id] || id;
   if (kind === '아이' && (id === 'skin' || id === 'health' || /아이|아기|자녀/.test(said)))
     return CHILD_FIELDS[id] || id;
+  if (kind === '입을 것' && id === 'health' && has(/허리|허벅지|기장/)) return 'body';
   if (kind === '먹을 것' && id === 'health' && has(/부위|도수/)) return 'taste';
   if (kind === '부엌' && id === 'taste' && has(/음식|요리|메뉴/)) return 'use';
   if ((kind === '집' || kind === '부엌') && id === 'use' && (has(/장소|공간/) || inRooms)) return 'place';
@@ -74,5 +75,6 @@ export function readAnswer({ m, t, e = [] }, thing = null) {
     field.options.push(...optionsFor(kind, word, options));
     fields.set(kind.id, field);
   }
-  return { ai, asked: true, at: hit.at, said: hit.said, list: hit.list, fields, names: nameSpots(t, e, hit.at) };
+  const { at, part, said, list } = hit;
+  return { ai, asked: true, at, part, said, list, fields, names: nameSpots(t, e, at) };
 }

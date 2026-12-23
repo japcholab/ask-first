@@ -63,6 +63,26 @@ test('내 조건을 묻는 말이 아니면 세지 않는다', () => {
   for (const [name, text] of Object.entries(notAsking)) assert.equal(askBack(text), null, name);
 });
 
+test('따옴표 속의 물음과 소제목은 되물은 말이 아니다', () => {
+  const notAsking = [
+    '향이 독특해서 주변에서 "이거 뭐지?"라는 말을 자주 들어요.',
+    '판매자에게 “소재가 정확히 뭔가요? 인증도 있나요?”라고 물어보면 좋아요.',
+    '말이 칸을 건너뛰어도 "이번엔 내 차례네? 기다릴게." 하고 넘어가면 돼요.',
+    '### 요약: 어떤 걸 사야 할까?',
+    '- 발이 바닥에 닿는가: 무릎이 90도로 꺾이는지 보세요. 나에게 맞는 제품은?',
+  ];
+  for (const end of notAsking) assert.equal(askBack(answer(end)), null, end);
+});
+test('줄표로 보기를 잇거나 괄호로 끝나는 물음은 되물은 말이다', () => {
+  for (const end of [
+    '어떤 맛 찾으세요—오렌지, 사과, 포도 중에?',
+    '전체 교체를 찾는 거야, 헤드만 찾는 거야?',
+    '주로 어떤 용도로 쓰시나요(출퇴근, 여행)?',
+    '"가성비"가 먼저인가요, 65" 화면이 먼저인가요?',
+  ])
+    assert.ok(askBack(answer(end)), end);
+});
+
 const body = '\n- 가: 넓고 조용해요.\n- 나: 값이 싸요.\n- 다: 오래 타요.'.repeat(4);
 test('추천하기 전에 먼저 물은 답을 가려낸다', () => {
   assert.ok(asksFirst(`세단은 예산과 용도에 따라 달라서 먼저 알려주시면 더 좁혀 드릴게요.${body}`));

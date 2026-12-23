@@ -45,7 +45,6 @@ const ENDINGS = [
   '식감',
   '메뉴',
   '식습관',
-  '고민',
   '증상',
   '부위',
   '도수',
@@ -83,8 +82,8 @@ const HALF = 0.5;
 const A_SIZE = /\S (?:공간 )?크기$/;
 
 /** words는 [말, 횟수]. 이름으로 쓸 만한 말이 없으면 표에 적힌 이름을 쓴다. */
-export function nameOf(kind, words, options = [], thingKind = null) {
-  const label = kind.labelIn?.[thingKind] || kind.label;
+export function nameOf(kind, words, options = [], thing = null) {
+  const label = kind.labelIn?.[thing?.name] || kind.labelIn?.[thing?.kind] || kind.label;
   if (!kind.named) return label;
   const fits = (w) =>
     w.length <= MOST && A_NAME.test(w) && !NOT_A_NAME.test(w) && (kind.named === true || kind.named.test(w));

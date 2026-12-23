@@ -10,18 +10,23 @@ const TITLE_TAIL = 14; // 이름 뒤에 이만큼까지만 더 적힌 줄은 그
 const MARKER = /^(?:#+|[-*•·▪]+|\d+[.)])\s*/;
 const EMOJI = /\p{Extended_Pictographic}\uFE0F?/gu;
 const SCREEN_MARK = /\[[^\]]*표시 (?:시작|끝)\]/g; // 구글 AI 개요의 굵은 글씨 표시
+const SOURCE_ID = /\s*_[\w-]{12,}_\d+/g; // '카테고리 _xqEma…Q0_32 에서'의 출처 번호
+const PARTICLE = /\s+(?=(?:에서|에|이나|나|은|는|이|가|을|를|의|와|과|도|로)\s)/;
 const CITED = /(?<=[다요죠]\.?)\s*\((?:[^()]|\([^()]*\))*\)?/g; // 문장을 맺은 뒤 괄호로 덧붙인 출처
 const BROKEN_LINK = /\[\[|\]\(|^\[/; // 주소를 빼고 남은 판매 글의 제목
 const IN_BRACKETS = /^[^\s(]*\s?\(([^()]+)\)/; // '이름(설명)'
 const AFTER_COLON = /^(?:[^:：–—(]|\([^)]*\)){0,24}[:：–—]\s*(.+)$/; // '이름(용량): 설명'
 const ENDED = /[다요죠음함][.!]?$/; // 문장을 맺은 줄은 제목이 아니다. 바로 아래는 다른 물건의 줄일 수 있다.
 const IN_LIST = /^\s*,(?!\s*\d)/; // '가성비: A, B'처럼 여럿을 함께 적은 제목. 아래 설명이 누구 것인지 알 수 없다.
+const WHERE_TO_LOOK = /에서 (?:라인업을 )?확인(?:할 수 있| 가능)/; // 까닭이 아니라 파는 곳 안내다.
 const COMPARED = /^\S{0,8}보다\s/; // 'A보다 싸면서도'는 A가 아니라 다른 물건을 두고 한 말이다.
 
 const clean = (text) =>
   text
     .replace(EMOJI, '')
     .replace(SCREEN_MARK, '')
+    .replace(new RegExp(SOURCE_ID.source + PARTICLE.source, 'g'), '')
+    .replace(SOURCE_ID, '')
     .replace(CITED, '')
     .replace(/\(\s*[,.]?\s*\)/g, '')
     .replace(/\s+([,.!?])/g, '$1')
@@ -33,7 +38,7 @@ const count = (text, letters) => (text.match(letters) || []).length;
 const says = (text) => {
   const hangul = count(text, /[가-힣]/g);
   const inKorean = hangul >= REASON && hangul >= count(text, /[a-z]/gi);
-  return inKorean && !isList(text) && !GIVE.test(text) && !BROKEN_LINK.test(text);
+  return inKorean && !isList(text) && ![GIVE, BROKEN_LINK, WHERE_TO_LOOK].some((form) => form.test(text));
 };
 function shorten(text) {
   if (text.length <= LONGEST) return text;

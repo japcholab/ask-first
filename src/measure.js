@@ -9,6 +9,6 @@ export function measure(text) {
   const [thing = null] = thingsOf(text.slice(0, HEAD_LENGTH));
   const read = readAnswer({ m: '', t: text }, thing);
   if (!read.asked) return { hit: null, fields: [], thing: thing?.name || null };
-  const fields = [...read.fields].map(([k, f]) => ({ k, label: nameOf(kindById(k), [[f.word, 1]], [], thing?.kind) }));
+  const fields = [...read.fields].map(([k, f]) => ({ k, label: nameOf(kindById(k), [[f.word, 1]], [], thing) }));
   return { hit: { at: read.at, said: read.said }, fields, thing: thing?.name || null };
 }

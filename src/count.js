@@ -11,7 +11,7 @@ import { cleanText, pickTape } from './tape-pick.js';
 import { THINGS, thingsOf } from './things.js';
 
 const QUOTE_MAX = 120;
-const LATE_PART = 80; // 글을 이만큼 쓴 뒤에 물으면 '끝에 가서 물었다'고 본다.
+const LATE_PART = 0.8; // 글을 이만큼 넘게 쓴 뒤에 물으면 '끝에 가서 물었다'고 본다.
 const add = (map, key) => map.set(key, (map.get(key) || 0) + 1);
 const tally = (list) => {
   const map = new Map();
@@ -43,7 +43,7 @@ function countFields(asked, thing) {
       const [quote = null] = quotes.sort((a, b) => a.text.length - b.text.length);
       return {
         k,
-        label: nameOf(kind, [...words], picked, thing.kind),
+        label: nameOf(kind, [...words], picked, thing),
         n,
         ais: Object.fromEntries(ais),
         options: picked,
@@ -114,7 +114,7 @@ export function countWeek(week, raw, words = {}, before = NO_WEEK_BEFORE) {
     answersBy: Object.fromEntries(tally(reads.map((r) => r.ai))),
     askedBy: Object.fromEntries(tally(asked.map((r) => r.ai))),
     first: { n: first.reduce((sum, q) => sum + q.n, 0), questions: first.map(({ slug, text }) => ({ slug, text })) },
-    late: asked.filter((r) => r.at >= LATE_PART).length,
+    late: asked.filter((r) => r.part > LATE_PART).length,
     at: median(asked.map((r) => r.at)),
     namesBefore: Math.round((names / Math.max(1, asked.length)) * 10) / 10,
     left: countLeft(THINGS, raw, words),

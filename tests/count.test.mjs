@@ -88,6 +88,24 @@ test('같은 말도 물건에 따라 다른 칸에 넣는다', () => {
   assert.equal(first('아기 로션', '아기 로션 추천', '피부 타입을 알려주시면 좋아요.'), '아이 피부');
   assert.equal(first('샴푸', '샴푸 추천', '어떤 향을 좋아하시는지 알려주시면 좋아요.'), '원하는 향');
 });
+test('고민이나 상태만 말하면 몸의 어디인지는 물건이 말해 준다', () => {
+  const labels = (name, question, end) =>
+    countOne(name, { q: ask(question, say(CLAUDE, end)) }).fields.map((f) => f.label);
+  assert.deepEqual(labels('청바지', '청바지 추천', '허리 사이즈를 알려주시면 좋아요.'), ['키와 체형']);
+  assert.deepEqual(
+    labels('뷰티 기기', '뷰티 디바이스 추천', '신경 쓰이는 점이 주름인지 여드름 고민인지 알려주시면 좋아요.'),
+    ['피부 고민'],
+  );
+  assert.deepEqual(labels('치약', '치약 추천', '잇몸이 약하신 편인가요?'), ['잇몸과 치아']);
+  assert.deepEqual(labels('샴푸', '샴푸 추천', '어떤 증상이 가장 심하신가요?'), ['두피 고민']);
+});
+test('다른 말 속에 든 글자를 몸으로 읽지 않는다', () => {
+  const ids = (name, question, end) => countOne(name, { q: ask(question, say(CLAUDE, end)) }).fields.map((f) => f.k);
+  assert.ok(
+    !ids('커피머신', '커피머신 추천', '그라인더 일체형 선호 여부와 예산을 알려주시면 좋아요.').includes('body'),
+  );
+  assert.ok(!ids('벨트', '벨트 추천', '차 키 같은 소지품을 넣으시나요? 예산도 알려주세요.').includes('body'));
+});
 test('칸 이름은 AI가 그 물건에서 자주 쓴 말로 짓는다', () => {
   const often = kindById('often');
   assert.equal(
