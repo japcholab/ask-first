@@ -6,6 +6,17 @@ import { slugOf } from '../src/slugs.js';
 const LEAST_ASKED = 3;
 const LEAST_AIS = 2; // 되물은 답이 이보다 적은 물건은 쪽을 만들지 않는다.
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+/** 누르는 순서. 이름이 많이 떨어지는 말부터, 같으면 짧은 말부터. 유모차만은 뜻을 누구나 아는 말을 앞에 둔다. */
+const FIRST_WORD = { 유모차: '쌍둥이' };
+const inOrder = ({ name, words }) =>
+  words
+    .filter(({ word }, i) => words.findIndex((other) => other.word === word) === i)
+    .sort(
+      (a, b) =>
+        (b.word === FIRST_WORD[name]) - (a.word === FIRST_WORD[name]) ||
+        a.left - b.left ||
+        a.word.length - b.word.length,
+    );
 const weeksIn = (dir) =>
   existsSync(dir)
     ? readdirSync(dir)
@@ -20,7 +31,7 @@ export function load() {
   const data = read(`data/weeks/${week}.json`);
   const things = data.things
     .filter((t) => t.asked >= LEAST_ASKED && Object.keys(t.ais).length >= LEAST_AIS && t.tape && slugOf(t.name))
-    .map((t) => ({ ...t, slug: slugOf(t.name) }));
+    .map((t) => ({ ...t, slug: slugOf(t.name), words: inOrder(t) }));
   const maps = weeksIn('data/asked')
     .filter((w) => w <= week)
     .map((w) => [w, read(`data/asked/${w}.json`)]);
@@ -33,6 +44,7 @@ export function load() {
     data,
     things,
     told: data.told,
+    again: read('data/again.json'),
     lastWeek,
     before: weekBefore ? read(`data/weeks/${weekBefore}.json`) : null,
     naver: { ...naver, questions: naver.slugs.map(withText) },

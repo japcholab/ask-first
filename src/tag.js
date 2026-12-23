@@ -1,13 +1,20 @@
 // 치수표: 줄자를 올려 펴고, 적고, 복사해서 AI를 연다.
 import { AIS } from './ais.js';
 import { $, $$, copy, make, say } from './dom.js';
-import { askAroundLetter, letter, newAsks, shown } from './mine.js';
+import { BLOCKED, EMPTY } from './messages.js';
+import { askAroundLetter, letter, newAsks, shown, weekPassed } from './mine.js';
 import { setUpTape } from './tape.js';
-import { josa } from './view.js';
+import { countWord, josa, wordedName } from './view.js';
 
+const WORD = 'word'; // 줄자에서 고른 한마디를 적는 첫 칸
 const OPEN_TITLE = '먼저 적고, 한 번에 물어보세요';
-export function setUpTag({ name, mine, day, wide }) {
+const AFTER_FALL_MS = 950; // 이름이 다 떨어진 뒤에 버튼이 보이게 한다.
+/** page는 쪽에 든 자료: thing 물건, week 측정 주, again 지난주 이름이 남은 수, first 처음부터 떨어져 있는 한마디. */
+export function setUpTag({ page, mine, day, wide }) {
+  const name = page.thing;
   const rows = $$('.row');
+  const wordRow = rows.find((r) => r.dataset.k === WORD);
+  const askRows = rows.filter((r) => r !== wordRow);
   const html = document.documentElement;
   const title = $('#h');
   const closedTitle = title.innerHTML;
@@ -15,9 +22,13 @@ export function setUpTag({ name, mine, day, wide }) {
   const ai = $('#ai');
   const notice = $('#notice');
   const askAround = $('#ask-around');
+  let picked = page.first === undefined ? '' : page.drop.words[page.first].word;
+
   const labelOf = (row) => row.dataset.label;
-  const valueOf = (row) => shown(row.dataset.k, mine.of(name)[row.dataset.k], day);
-  const entries = () => rows.map((r) => [labelOf(r), valueOf(r)]).filter(([, v]) => v);
+  const rawOf = (row) => mine.of(name)[row.dataset.k] || (row === wordRow ? picked : '');
+  const valueOf = (row) => shown(row.dataset.k, rawOf(row), day);
+  const word = () => (wordRow ? valueOf(wordRow) : '');
+  const entries = () => askRows.map((r) => [labelOf(r), valueOf(r)]).filter(([, v]) => v);
   const isOpen = () => html.classList.contains('on') || wide.matches;
   const focusRow = (row) => {
     row.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -30,7 +41,7 @@ export function setUpTag({ name, mine, day, wide }) {
   };
 
   function drawRow(row, justWrote = false) {
-    const raw = mine.of(name)[row.dataset.k] || '';
+    const raw = rawOf(row);
     const text = valueOf(row) || '';
     const line = $('.val', row);
     const chips = $$('button[data-v]', row);
@@ -46,18 +57,20 @@ export function setUpTag({ name, mine, day, wide }) {
   }
   /** 화면 아래의 보낼 글. 적은 칸은 노랗게, 남은 칸은 빈칸으로 보이고 누르면 그 칸으로 간다. */
   function drawLetter() {
-    const parts = rows.map((row) => {
+    const parts = askRows.map((row) => {
       const v = valueOf(row);
       return v
         ? make('em', { textContent: `${labelOf(row)} ${v}` })
         : make('button', { type: 'button', textContent: labelOf(row), onclick: () => focusRow(row) });
     });
-    $('#say').replaceChildren(`${name} 추천해 줘. `, ...parts.flatMap((p, i) => (i ? [', ', p] : [p])));
+    const what = word() ? make('em', { textContent: wordedName(word(), name) }) : name;
+    $('#say').replaceChildren(what, ' 추천해 줘. ', ...parts.flatMap((p, i) => (i ? [', ', p] : [p])));
     askAround.hidden = !blanks().length;
   }
-  const blanks = () => rows.filter((r) => !valueOf(r)).map(labelOf);
+  const blanks = () => askRows.filter((r) => !valueOf(r)).map(labelOf);
   const drawButton = () => {
-    go.textContent = isOpen() ? '복사하고 열기' : '먼저 적고 물어보기';
+    if (isOpen()) go.textContent = '복사하고 열기';
+    else go.textContent = picked ? `‘${picked}’까지 적고 물어보기` : '먼저 적고 물어보기';
   };
   const draw = () => {
     rows.forEach((r) => drawRow(r));
@@ -65,6 +78,7 @@ export function setUpTag({ name, mine, day, wide }) {
     drawButton();
   };
   function write(row, value) {
+    if (row === wordRow) picked = value;
     mine.write(name, row.dataset.k, value);
     drawRow(row, true);
     drawLetter();
@@ -76,11 +90,21 @@ export function setUpTag({ name, mine, day, wide }) {
     });
     $('input', row)?.addEventListener('input', (e) => write(row, e.target.value.trim()));
   }
+  /** 줄자에서 한마디를 고른 때. 눌러 보기만 한 것은 저장하지 않고, 이미 적어 둔 말이 있을 때만 바꿔 적는다. */
+  function pick(value) {
+    picked = value;
+    if (mine.of(name)[WORD]) mine.write(name, WORD, value);
+    drawRow(wordRow, true);
+    drawLetter();
+    drawButton();
+    if (value && !isOpen())
+      setTimeout(() => go.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), AFTER_FALL_MS);
+  }
 
   function open(dropped) {
     html.classList.add('on');
     $('#tag').classList.toggle('drop', dropped);
-    drawButton();
+    draw();
     if (!wide.matches) title.textContent = OPEN_TITLE;
     if (dropped && !wide.matches) scrollTo({ top: 0 });
   }
@@ -92,7 +116,7 @@ export function setUpTag({ name, mine, day, wide }) {
       open(true);
       if (wide.matches) {
         tape.reset();
-        focusRow(rows[0]);
+        focusRow(askRows[0]);
       }
     },
   });
@@ -103,27 +127,38 @@ export function setUpTag({ name, mine, day, wide }) {
     drawButton();
     scrollTo({ top: 0 });
   });
+  /** 한마디를 직접 적으려는 때. 치수표를 펴고 첫 칸에 글자를 놓는다. */
+  $('#own')?.addEventListener('click', () => {
+    open(false);
+    scrollTo({ top: 0 });
+    $('input', wordRow).focus({ preventScroll: true });
+  });
 
-  /** 다시 왔을 때: 적어 둔 것을 펴고, 그 뒤로 AI가 새로 묻는 칸이 있으면 그 칸을 알린다. */
+  /** 다시 왔을 때: 적어 둔 것을 펴고, 그 뒤로 떨어진 이름과 AI가 새로 묻는 칸을 알린다. */
   function greet() {
-    const known = entries();
     const tag = mine.tags[name];
+    const known = entries();
     const added = newAsks(
       tag,
-      rows.map((r) => r.dataset.k),
-    ).map((id) => rows.find((r) => r.dataset.k === id));
+      askRows.map((r) => r.dataset.k),
+    ).map((id) => askRows.find((r) => r.dataset.k === id));
     if (!mine.canSave) {
-      tell('이 브라우저는 저장을 막아 두어서, 창을 닫으면 적은 것이 지워져요.');
+      tell(BLOCKED.save);
       return;
     }
-    if (!known.length) {
-      tape.nudge();
-      return;
-    }
-    open(false);
     for (const row of added) row.classList.add('new');
-    if (added.length)
-      tell(`지난번 뒤로 AI가 ${added.map(labelOf).join(', ')}도 묻기 시작했어요. 이 칸만 더 적으면 돼요.`);
+    const gone = page.again && weekPassed(tag, page.week) ? page.again.total - page.again.left : 0;
+    const news = [
+      gone ? `걸어 둔 뒤로 이름 ${josa(countWord(gone), '이', '가')} 떨어졌어요.` : '',
+      added.length ? `AI가 ${added.map(labelOf).join(', ')}도 묻기 시작했어요.` : '',
+    ].filter(Boolean);
+    if (!known.length && !mine.of(name)[WORD]) {
+      if (!wordRow) tape.nudge();
+      return;
+    }
+    if (page.stays) return; // 첫 화면과 한마디 쪽은 줄자를 먼저 보여 준다.
+    open(false);
+    if (news.length) tell(`${news.join(' ')} 바뀐 것만 고치고 다시 물어보세요.`);
     else if (tag?.day) tell('지난번에 적은 치수표예요. 바뀐 것만 고치면 돼요.');
     else if (tag) tell('지난번에 적다 만 치수표예요. 이어서 적으면 돼요.');
     else tell(`전에 적어 둔 ${josa(known.map(([label]) => label).join(', '), '을', '를')} 옮겨 적어 두었어요.`);
@@ -140,11 +175,7 @@ export function setUpTag({ name, mine, day, wide }) {
       }
       return;
     }
-    say(
-      copy(text)
-        ? '물어볼 글을 복사했어요. 아는 사람에게 보내세요.'
-        : '복사하지 못했어요. 칸 이름을 직접 물어봐 주세요.',
-    );
+    say(copy(text) ? '물어볼 글을 복사했어요. 아는 사람에게 보내세요.' : BLOCKED.copy);
   });
 
   ai.value = mine.ai;
@@ -157,31 +188,33 @@ export function setUpTag({ name, mine, day, wide }) {
       return;
     }
     const filled = entries();
-    if (!filled.length) {
-      say(`${labelOf(rows[0])}부터 적어 보세요. 한 칸만 적어도 돼요.`);
+    if (!filled.length && !word()) {
+      say(EMPTY.tag(labelOf(rows[0])));
       focusRow(rows[0]);
       return;
     }
     const target = AIS.find((a) => a.id === ai.value);
-    if (!copy(letter(name, filled))) {
-      say('복사하지 못했어요. 위에 적힌 글을 길게 눌러 복사해 주세요.');
+    if (!copy(letter(name, filled, word()))) {
+      say(BLOCKED.copy);
       return;
     }
+    if (word()) mine.write(name, WORD, word());
     mine.hang(
       name,
       day,
-      filled.length,
-      rows.map((r) => r.dataset.k),
+      filled.length + (word() ? 1 : 0),
+      askRows.map((r) => r.dataset.k),
+      page.week,
     );
     say(`복사했어요. ${target.name}에 붙여 넣으세요.`);
     window.open(target.open, '_blank', 'noopener');
     tell(
       '치수표를 걸어 두었어요. AI가 그래도 되물었다면',
-      make('a', { href: '#measure', textContent: '받은 답을 재고 답장 쓰기' }),
+      make('a', { href: `${page.root}measure/`, textContent: '받은 답을 재고 답장 쓰기' }),
     );
   });
   wide.addEventListener('change', drawButton);
   draw();
   greet();
-  return { draw };
+  return { draw, pick };
 }

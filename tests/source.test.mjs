@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { completedWeeks, createClient } from '../scripts/genrank.mjs';
 import { canFinishToday, listQuestions, slim } from '../scripts/questions.mjs';
-import { sourceText, watchSource } from '../src/source-status.js';
+import { SOURCE } from '../src/messages.js';
+import { staleText, watchSource } from '../src/source-status.js';
 
 const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 const client = (...replies) => {
@@ -76,12 +77,12 @@ test('오늘 남은 횟수로 다 못 받으면 다음 날로 미룬다', () => 
 
 const watch = async (read, slowMs = 1000) => {
   const shown = [];
-  await watchSource({ read, show: (t) => shown.push(t), text: sourceText, stale: '', slowMs });
+  await watchSource({ read, show: (text, canRetry) => shown.push({ text, canRetry }), stale: '', slowMs });
   return shown;
 };
 const later = (ms, value) => new Promise((done) => setTimeout(() => done(value), ms));
 test('새 답을 못 받은 이유를 화면에 적는다', async () => {
-  const last = async (value) => (await watch(async () => value)).at(-1);
+  const last = async (value) => (await watch(async () => value)).at(-1).text;
   assert.equal(await last(reply(200, { ok: true })), '');
   assert.match(await last(reply(200, { ok: false, code: 'QUOTA_EXCEEDED' })), /횟수를 다 써서/);
   assert.match(await last(reply(200, { ok: false, code: 'NEXT_DAY' })), /내일 새벽에 받을게요/);
@@ -89,18 +90,15 @@ test('새 답을 못 받은 이유를 화면에 적는다', async () => {
   assert.equal(await last(reply(404, {})), '', '아직 확인한 적이 없는 날은 실패가 아니다');
 });
 test('느리면 기다리는 중이라고 알리고, 끊기면 저장해 둔 답이라고 알린다', async () => {
-  assert.equal((await watch(() => later(30, reply(200, { ok: true })), 5))[1], sourceText.slow);
-  assert.match(
-    (
-      await watch(async () => {
-        throw new Error('끊김');
-      })
-    ).at(-1),
-    /저장해 둔 답으로/,
-  );
+  assert.equal((await watch(() => later(30, reply(200, { ok: true })), 5))[1].text, SOURCE.slow);
+  const cut = await watch(async () => {
+    throw new Error('끊김');
+  });
+  assert.match(cut.at(-1).text, /저장해 둔 답으로/);
+  assert.equal(cut.at(-1).canRetry, true, '끊긴 때에는 다시 확인하기를 함께 보여 준다');
 });
 test('15일이 지난 측정이면 오래됐다고 적는다', () => {
   const label = () => '12월 20일 주';
-  assert.equal(sourceText.stale('2026-12-20', '2027-01-02', label), '');
-  assert.match(sourceText.stale('2026-12-20', '2027-01-08', label), /12월 20일 주에 잰 답/);
+  assert.equal(staleText('2026-12-20', '2027-01-02', label), '');
+  assert.match(staleText('2026-12-20', '2027-01-08', label), /12월 20일 주에 잰 답/);
 });

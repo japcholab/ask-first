@@ -1,12 +1,13 @@
 // 내 치수. 이 기기의 브라우저에만 적고 어디에도 보내지 않는다.
 import { kindById } from './kinds.js';
+import { wordedName } from './view.js';
 
 const KEY = 'ask-first.v1';
 const empty = () => ({ keep: {}, tags: {}, ai: 'gpt' });
 
 /**
  * keep  물건이 바뀌어도 그대로인 것(아이가 태어난 달, 집 크기, 타는 차 …)
- * tags  물건마다 적은 것. day 적은 날, filled 적은 칸 수, asks 그때 AI가 묻던 칸
+ * tags  물건마다 적은 것. day 적은 날, filled 적은 칸 수, asks 그때 AI가 묻던 칸, week 그때의 측정 주
  * 저장이 막힌 브라우저(시크릿 창 등)에서는 창을 닫을 때까지만 기억한다.
  */
 export function openMine(storage) {
@@ -51,9 +52,9 @@ export function openMine(storage) {
       else delete box[id];
       save();
     },
-    /** 다 적고 AI에게 가져간 치수표를 걸어 둔다. */
-    hang(name, day, filled, asks) {
-      Object.assign(tagOf(name), { day, filled, asks });
+    /** 다 적고 AI에게 가져간 치수표를 걸어 둔다. week은 그때 화면에 있던 측정 주. */
+    hang(name, day, filled, asks, week) {
+      Object.assign(tagOf(name), { day, filled, asks, week });
       save();
     },
     forget(id) {
@@ -63,6 +64,8 @@ export function openMine(storage) {
     },
   };
 }
+/** 치수표를 걸어 둔 뒤로 새 측정이 나왔는지. */
+export const weekPassed = (tag, week) => Boolean(tag?.week && tag.week < week);
 /** 걸어 둔 뒤로 AI가 새로 묻기 시작한 칸. */
 export const newAsks = (tag, asks) => (tag?.asks ? asks.filter((id) => !tag.asks.includes(id)) : []);
 
@@ -82,8 +85,10 @@ export const shown = (id, value, today) => (kindById(id).input === 'birth' ? age
 
 const lines = (entries) => entries.map(([label, value]) => `- ${label}: ${value}`);
 /** AI에게 보낼 글. 적은 칸만 넣고, 빠진 것은 추천하기 전에 물어 달라고 한다. */
-export const letter = (name, entries) =>
-  [`${name} 추천해 줘.`, ...lines(entries), '빠진 것이 있으면 추천하기 전에 먼저 물어봐 줘.'].join('\n');
+export const letter = (name, entries, word = '') =>
+  [`${wordedName(word, name)} 추천해 줘.`, ...lines(entries), '빠진 것이 있으면 추천하기 전에 먼저 물어봐 줘.'].join(
+    '\n',
+  );
 /** 모르는 칸을 아는 사람에게 묻는 글. 부모님 안마의자라면 키와 아픈 곳은 부모님이 안다. */
 export const askAroundLetter = (what, blanks) =>
   [

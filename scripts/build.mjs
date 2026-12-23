@@ -2,7 +2,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { load } from './data.mjs';
-import { homePage, howPage, llmsText, measurePage, missingPage, sellerPage, thingPage } from './pages.mjs';
+import { homePage, howPage, llmsText, measurePage, missingPage, sellerPage, thingPage, wordPage } from './pages.mjs';
 import { slugOf } from '../src/slugs.js';
 
 const OUT = process.env.OUT_DIR || 'dist';
@@ -18,7 +18,9 @@ const put = (path, text) => {
 const { week, things, ...counted } = load();
 const has = new Set(things.map((t) => t.name));
 const urlFrom = (root) => (name) => (has.has(name) ? `${root}${slugOf(name)}/` : root);
-const common = { ...counted, week, things, site, fresh: counted.fresh.slice(0, FRESH_SHOWN) };
+/** 쪽의 공유 그림. 새벽 작업에는 그림을 그릴 브라우저가 없어, 새로 생긴 쪽은 다시 그릴 때까지 물건의 그림이나 첫 쪽의 그림을 쓴다. */
+const ogOf = (...names) => `${site}/og/${names.find((name) => existsSync(`assets/og/${name}.jpg`)) || 'index'}.jpg`;
+const common = { ...counted, week, things, site, ogOf, fresh: counted.fresh.slice(0, FRESH_SHOWN) };
 const inner = { ...common, urlOf: urlFrom('../') };
 
 rmSync(OUT, { recursive: true, force: true });
@@ -35,6 +37,10 @@ put(
   homePage({ ...common, thing: things.find((t) => t.name === HOME_THING) || things[0], urlOf: urlFrom('./') }),
 );
 for (const thing of things) put(`${thing.slug}/index.html`, thingPage({ ...inner, thing }));
+// 한마디마다 한 쪽. 주소는 GenRank.com의 질문 주소와 같은 말을 쓴다.
+const deeper = { ...common, urlOf: urlFrom('../../') };
+for (const thing of things)
+  for (const word of thing.words) put(`q/${word.slug}/index.html`, wordPage({ ...deeper, thing, word }));
 put('measure/index.html', measurePage(inner));
 put('seller/index.html', sellerPage(inner));
 put('how/index.html', howPage(inner));
@@ -45,7 +51,14 @@ const wordsOf = (thing) =>
   [...new Set(thing.questions.flatMap((q) => q.text.replace(/[?!.,]/g, '').split(' ')))].join(' ').toLowerCase();
 put('data/find.json', JSON.stringify(Object.fromEntries(things.map((t) => [t.name, wordsOf(t)]))));
 
-const paths = ['', ...things.map((t) => `${t.slug}/`), 'measure/', 'seller/', 'how/'];
+const paths = [
+  '',
+  ...things.map((t) => `${t.slug}/`),
+  ...things.flatMap((t) => t.words.map((w) => `q/${w.slug}/`)),
+  'measure/',
+  'seller/',
+  'how/',
+];
 const urls = paths.map((p) => `<url><loc>${site}/${p}</loc><lastmod>${week}</lastmod></url>`).join('\n');
 put(
   'sitemap.xml',

@@ -1,24 +1,33 @@
-// 첫 화면 아래: 걸어 둔 치수표와, 물건이 바뀌어도 그대로인 내 치수.
+// 다시 온 사람에게: 걸어 둔 치수표마다 그 뒤로 떨어진 이름과 새로 묻는 것을, 그 아래에 물건이 바뀌어도 그대로인 내 치수를 보여 준다.
 import { $, dayLabel, make, say } from './dom.js';
-import { newAsks, shown } from './mine.js';
-import { josa, labelOf } from './view.js';
+import { newAsks, shown, weekPassed } from './mine.js';
+import { countWord, josa, labelOf } from './view.js';
 
 const SURE = '한 번 더 누르면 모두 지워요';
-export function setUpRail({ mine, day, things, onForget }) {
+export function setUpRail({ mine, day, week, things, onForget }) {
   const rail = $('#rail');
   const keep = $('#keep');
+  const news = $('#news');
   if (!rail) return;
 
+  /** 걸어 둔 뒤에 새 측정이 나왔으면, 지난주 이름 가운데 이번 주 답에 없는 것이 몇인지 적는다. */
+  function newsOf(tag, thing) {
+    const added = newAsks(tag, thing.asks).length;
+    const gone = weekPassed(tag, week) ? thing.gone : 0;
+    return [
+      gone ? `이름 ${josa(countWord(gone), '이', '가')} 떨어졌어요` : '',
+      added ? `새로 묻는 것 ${added}개` : '',
+    ].filter(Boolean);
+  }
   function tagCard([name, tag]) {
     const thing = things[name];
-    const added = thing ? newAsks(tag, thing.asks).length : 0;
     const link = make(
       'a',
       { href: thing?.url || './' },
       make('b', { textContent: name }),
       `${tag.filled}칸 적음, ${dayLabel(tag.day)}`,
     );
-    if (added) link.append(make('strong', { textContent: `새로 묻는 것 ${added}개` }));
+    for (const news of thing ? newsOf(tag, thing) : []) link.append(make('strong', { textContent: news }));
     return make('li', {}, link);
   }
   function keepRow([id, value]) {
@@ -36,6 +45,16 @@ export function setUpRail({ mine, day, things, onForget }) {
       make('button', { type: 'button', className: 'line', textContent: '지우기', onclick: forget }),
     );
   }
+  /** 첫 화면 맨 위의 한 줄. 걸어 둔 뒤에 새 측정이 나왔을 때만 나온다. */
+  function drawNews(hung) {
+    const changed = hung.filter(([name, tag]) => things[name]?.gone && weekPassed(tag, week));
+    const gone = changed.reduce((sum, [name]) => sum + things[name].gone, 0);
+    news.hidden = !gone;
+    news.replaceChildren(
+      `걸어 둔 ${changed.map(([name]) => name).join(', ')}에서 이름 ${josa(countWord(gone), '이', '가')} 떨어졌어요. `,
+      make('a', { href: '#rail', textContent: '무엇이 달라졌는지 보기' }),
+    );
+  }
   function draw() {
     const hung = Object.entries(mine.tags)
       .filter(([, t]) => t.filled)
@@ -43,6 +62,7 @@ export function setUpRail({ mine, day, things, onForget }) {
     const kept = Object.entries(mine.keep);
     rail.hidden = !hung.length;
     $('ul', rail).replaceChildren(...hung.map(tagCard));
+    drawNews(hung);
     keep.hidden = !kept.length;
     $('ul', keep).replaceChildren(...kept.map(keepRow));
   }

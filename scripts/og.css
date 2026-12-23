@@ -1,4 +1,8 @@
-/* 공유 그림(1200×630)의 모양. 색과 줄자는 화면(src/style.css)과 같다. */
+/* 공유 그림(1200×630)의 자리. 줄자와 이름표의 모양은 화면(src/style.css)을 그대로 쓴다. */
+:root {
+  --H: 262px;
+  --pad: 20px;
+}
 body {
   margin: 0;
   overflow: hidden;
@@ -7,103 +11,47 @@ body {
   position: relative;
   width: 1200px;
   height: 630px;
-  background: repeating-linear-gradient(45deg, transparent 0 3px, rgba(255, 255, 255, 0.02) 3px 4px), #1f2c38;
+  overflow: hidden;
+  background: #1f2c38;
   color: #f5f2ea;
 }
 .og-left {
   position: absolute;
-  left: 64px;
+  left: 60px;
   top: 52px;
-  width: 610px;
+  width: 630px;
 }
 .og-name {
-  font-size: 28px;
+  font-size: 29px;
   font-weight: 600;
 }
 .og h1 {
-  font-size: 66px;
-  line-height: 1.24;
-  padding: 26px 0 0;
-  letter-spacing: -0.045em;
-  word-break: keep-all;
+  font-size: 57px;
+  line-height: 1.27;
+  padding: 92px 0 0;
+  letter-spacing: -0.05em;
 }
 .og-line {
-  font-size: 29px;
-  padding-top: 24px;
+  font-size: 28px;
+  line-height: 1.45;
+  padding-top: 26px;
   color: #c3ccd3;
-  word-break: keep-all;
-}
-.og-tag {
-  position: absolute;
-  right: 64px;
-  top: 56px;
-  width: 400px;
-  padding: 62px 32px 26px;
-  background: #f3e9d2;
-  color: #2b2417;
-  clip-path: polygon(40px 0, calc(100% - 40px) 0, 100% 40px, 100% 100%, 0 100%, 0 40px);
-}
-.og-tag::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 18px;
-  width: 22px;
-  height: 22px;
-  margin-left: -11px;
-  border-radius: 50%;
-  background: #1f2c38;
-  box-shadow: 0 0 0 5px #cdbb91;
-}
-.og-tag h2 {
-  font-size: 36px;
-  letter-spacing: -0.04em;
-  margin: 0 0 12px;
-}
-.og-tag li {
-  border-top: 2px dashed #a8956b;
-  padding: 14px 0 38px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.og-tag b {
-  font-size: 27px;
-}
-.og-tag span {
-  font-size: 21px;
-  color: #5f5339;
-}
-.og-tape {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 58px;
-  height: 74px;
-  background:
-    repeating-linear-gradient(90deg, #1a1508 0 2px, transparent 2px 1%) top/100% 15px no-repeat,
-    repeating-linear-gradient(90deg, #1a1508 0 3px, transparent 3px 10%) top/100% 30px no-repeat,
-    #f4c430;
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
-}
-.og-tape i {
-  position: absolute;
-  top: -10px;
-  bottom: -10px;
-  border-left: 6px solid #9c1f0b;
-}
-.og-tape b {
-  position: absolute;
-  bottom: 4px;
-  transform: translateX(-118%);
-  font-size: 42px;
-  line-height: 1;
-  color: #9c1f0b;
 }
 .og-src {
   position: absolute;
-  left: 64px;
-  bottom: 14px;
-  font-size: 20px;
+  left: 60px;
+  bottom: 44px;
+  font-size: 22px;
   color: #c3ccd3;
+}
+.og-tape {
+  position: absolute;
+  right: 8px;
+  top: 14px;
+  width: 400px;
+  zoom: 1.32;
+}
+.has-words .og-tape .ask:not(.long),
+.og-tape .ask {
+  font-size: 15.5px;
 }

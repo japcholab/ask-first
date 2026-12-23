@@ -25,7 +25,7 @@ export function setUpShelf(readWords) {
     }
     none.hidden = left > 0;
   }
-  $('#pick').addEventListener('click', async () => {
+  async function open() {
     shelf.showModal();
     if (words) return;
     try {
@@ -34,7 +34,9 @@ export function setUpShelf(readWords) {
       words = {};
     }
     filter();
-  });
+  }
+  $('#pick').addEventListener('click', open);
+  $('#pick-more')?.addEventListener('click', open);
   $('#shelf-close').addEventListener('click', () => shelf.close());
   shelf.addEventListener('click', (e) => {
     if (e.target === shelf) shelf.close();

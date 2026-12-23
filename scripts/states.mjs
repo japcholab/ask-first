@@ -1,7 +1,7 @@
 // docs에 넣을 화면 캡처: 휴대폰 화면 넷(phone.png)과 느림·오류·빈 결과 여섯(states.png). 오류는 실제 화면에 정해 둔 응답을 넣어 찍는다.
 // 실행 방법은 scripts/browser.mjs에 있다.
 import { mkdirSync } from 'node:fs';
-import { browser, cameBack, open, PHONE } from './browser.mjs';
+import { browser, cameBack, drop, open, PHONE, unroll } from './browser.mjs';
 
 const STRIP = 250; // 오류 화면에서 남길 높이
 const answerWith = (status, body) => (page) =>
@@ -50,9 +50,7 @@ const states = await Promise.all(
       '저장이 막힌 브라우저',
       async () => {
         const page = await open('/', PHONE, noStorage);
-        await page.click('#go');
-        await page.waitForSelector('html.on');
-        await page.waitForTimeout(600);
+        await unroll(page);
         return around(page, '#notice');
       },
     ],
@@ -68,20 +66,11 @@ const states = await Promise.all(
   ].map(async ([title, take]) => [title, await take()]),
 );
 
-const unroll = async (page) => {
-  await page.click('#go');
-  await page.waitForSelector('html.on');
-  await page.waitForTimeout(800);
-};
 const fill = async (page) => {
   await unroll(page);
   await page.fill('input[type=month]', '2026-04');
   await page.locator('[data-k=budget] button').first().click();
   await page.waitForTimeout(500);
-};
-const quotes = async (page) => {
-  await page.evaluate(() => document.querySelector('#quotes').scrollIntoView());
-  await page.waitForTimeout(200);
 };
 const rail = async (page) => {
   await page.evaluate(() => document.querySelector('#rail').scrollIntoView());
@@ -89,10 +78,10 @@ const rail = async (page) => {
 };
 const phones = await Promise.all(
   [
-    ['줄자가 나온 첫 화면', '/'],
-    ['줄자를 올려 편 치수표', '/', fill],
-    ['AI가 물은 말', '/', quotes],
-    ['다시 왔을 때: 걸어 둔 치수표와 내 치수', '/', rail, cameBack],
+    ['첫 화면', '/'],
+    ['‘쌍둥이’를 누른 뒤', '/', drop],
+    ['한마디까지 적은 치수표', '/', fill],
+    ['다시 왔을 때: 그사이 떨어진 이름', '/', rail, cameBack],
   ].map(async ([title, path, act, before]) => {
     const page = await open(path, PHONE, before);
     await page.waitForTimeout(300);

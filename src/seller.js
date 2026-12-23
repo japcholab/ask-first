@@ -1,6 +1,7 @@
 // 파는 사람용: 상세페이지 글에 AI가 손님에게 되묻는 것이 적혀 있는지 본다. 글은 브라우저 밖으로 나가지 않는다.
 import { $ } from './dom.js';
 import { kindById } from './kinds.js';
+import { BLOCKED, EMPTY } from './messages.js';
 import { esc, questionUrl } from './view.js';
 
 /** 상세페이지에서 그 칸의 답이 되는 말. 여기에 없는 칸은 되묻는 말을 찾는 규칙을 그대로 쓴다. */
@@ -44,7 +45,7 @@ export function setUpSeller({ root, copy, say }) {
   const out = $('#seller-out', root);
   $('#seller-go', root).addEventListener('click', () => {
     if (!text.value.trim()) {
-      out.innerHTML = '<p class="note">상세페이지의 글을 먼저 붙여 넣어 주세요.</p>';
+      out.innerHTML = `<p class="note">${EMPTY.page}</p>`;
       text.focus();
       return;
     }
@@ -55,11 +56,7 @@ export function setUpSeller({ root, copy, say }) {
       .map((r) => `${r.label}: `)
       .join('\n');
     $('#blank-copy', out)?.addEventListener('click', () =>
-      say(
-        copy(blanks)
-          ? '빈칸을 복사했어요. 상세페이지에 붙이고 채우세요.'
-          : '복사하지 못했어요. 글을 직접 골라 복사해 주세요.',
-      ),
+      say(copy(blanks) ? '빈칸을 복사했어요. 상세페이지에 붙이고 채우세요.' : BLOCKED.copy),
     );
   });
 }

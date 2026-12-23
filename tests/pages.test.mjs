@@ -18,12 +18,22 @@ const DESC = /<meta name="description" content="(.*?)">/;
 const IMAGE = /<meta property="og:image" content="(.*?)">/;
 const CANONICAL = /<link rel="canonical" href="(.*?)">/;
 
-test('물건마다, 그리고 받은 답 재기·파는 사람·잰 법이 따로 열린다', () => {
-  assert.equal(paths.length, things.length + 4);
+const words = things.flatMap((thing) => thing.words.map((word) => ({ thing, word })));
+test('물건마다, 한마디마다, 그리고 받은 답 재기·파는 사람·잰 법이 따로 열린다', () => {
+  assert.equal(paths.length, things.length + words.length + 4);
   for (const thing of things) assert.ok(paths.includes(`${thing.slug}/`), thing.name);
+  for (const { word } of words) assert.ok(paths.includes(`q/${word.slug}/`), word.slug);
 });
-test('쪽마다 제목, 설명, 공유 그림, 대표 주소가 다르다', () => {
-  for (const re of [TITLE, DESC, IMAGE, CANONICAL]) {
+test('한마디의 쪽은 스크립트 없이도 이름이 떨어진 채로 열리고, 두 질문을 모두 GenRank.com으로 잇는다', () => {
+  for (const { thing, word } of words) {
+    const html = read(`q/${word.slug}/index.html`);
+    assert.equal((html.match(/<li class="fell/g) || []).length, thing.tape.names.length - word.kept.length, word.slug);
+    assert.equal((html.match(/<li class="new/g) || []).length, word.fresh.length, word.slug);
+    for (const slug of [word.slug, thing.tape.slug]) assert.ok(html.includes(`href="${questionUrl(slug)}"`), slug);
+  }
+});
+test('쪽마다 제목, 설명, 대표 주소가 다르다', () => {
+  for (const re of [TITLE, DESC, CANONICAL]) {
     const values = pages.map(({ html }) => inHead(html, re));
     assert.ok(values.every(Boolean), String(re));
     assert.equal(new Set(values).size, pages.length, String(re));

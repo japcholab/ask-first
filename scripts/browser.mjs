@@ -17,10 +17,17 @@ export async function open(path = '/', options = PHONE, before = async () => {})
   return page;
 }
 const TAGS = {
-  유모차: { values: { budget: '20~30만 원대' }, day: '2026-12-20', filled: 3, asks: ['child', 'budget', 'use', 'car'] },
+  유모차: {
+    values: { word: '쌍둥이', budget: '20~30만 원대' },
+    day: '2026-12-15',
+    week: '2026-12-13',
+    filled: 3,
+    asks: ['child', 'budget', 'use', 'car'],
+  },
   카시트: {
     values: { budget: '30~40만 원대' },
     day: '2026-12-02',
+    week: '2026-11-29',
     filled: 2,
     asks: ['budget', 'child', 'car', 'child-size', 'use'],
   },
@@ -31,6 +38,19 @@ export const cameBack = (page) =>
     (saved) => localStorage.setItem('ask-first.v1', saved),
     JSON.stringify({ keep: { child: '2026-04', room: '20평대' }, tags: TAGS, ai: 'gpt' }),
   );
+/** 첫 한마디를 눌러 이름을 떨어뜨리고, 다 떨어질 때까지 기다린다. */
+export async function drop(page) {
+  await page.locator('.word').first().click();
+  await page.waitForSelector('body.dropped');
+  await page.waitForTimeout(1600);
+}
+/** 줄자를 올려 치수표를 편다. 한마디가 있는 물건은 한마디를 고른 뒤에 버튼이 나온다. */
+export async function unroll(page) {
+  if (await page.locator('.word').count()) await drop(page);
+  await page.click('#go');
+  await page.waitForSelector('html.on');
+  await page.waitForTimeout(800);
+}
 /** 일을 여러 창에 나눠 맡긴다. */
 export async function share(jobs, workers, work) {
   const left = [...jobs];

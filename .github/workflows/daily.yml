@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/weeks data/asked
+          git add data/weeks data/asked data/again.json
           git diff --cached --quiet || (git commit -m "chore: 새 측정 주의 답 세기" && git push)
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

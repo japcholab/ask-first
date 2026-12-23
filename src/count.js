@@ -1,6 +1,7 @@
 // 한 주의 답을 물건마다 센다.
 // 공개하는 것은 센 수, 되물은 문장 하나, 대표 답에서 이름이 나온 자리뿐이다. 답 원문은 남기지 않는다.
 import { asksFirst } from './ask-back.js';
+import { askedWith, comparable, countDrops, countLeft, countStay } from './drops.js';
 import { kindById } from './kinds.js';
 import { nameOf } from './names.js';
 import { pickOptions } from './options.js';
@@ -50,12 +51,24 @@ function countFields(asked, thing) {
     });
 }
 
-export function countThing(thing, questions) {
+/** 지난주를 모를 때. names는 그 질문에 그 AI가 댄 이름, wasPicked는 지난주 줄자에 건 답인지. */
+const NO_WEEK_BEFORE = { week: null, names: () => null, wasPicked: () => false };
+export function countThing(thing, questions, words = {}, before = NO_WEEK_BEFORE) {
   const reads = questions.flatMap(([slug, q]) =>
     q.responses.map((r) => ({ slug, question: q.text, ...readAnswer(r, thing) })),
   );
   const asked = reads.filter((r) => r.asked && r.fields.size); // 무엇을 묻는지 드러나지 않는 답은 세지 않는다.
   const fields = countFields(asked, thing);
+  const withWords = askedWith(thing, questions, words);
+  const tape = pickTape(
+    reads,
+    fields.map((f) => f.k),
+    thing.name,
+    (slug, ai) => comparable(withWords, slug, ai).length,
+    before.wasPicked,
+  );
+  const namesBefore = tape && before.names(tape.slug, tape.ai);
+  const stay = namesBefore && countStay(namesBefore, new Map(questions).get(tape.slug), tape.ai);
   return {
     name: thing.name,
     kind: thing.kind,
@@ -64,16 +77,13 @@ export function countThing(thing, questions) {
     ais: Object.fromEntries(tally(asked.map((r) => r.ai))),
     at: median(asked.map((r) => r.at)),
     fields,
-    tape: pickTape(
-      reads,
-      fields.map((f) => f.k),
-      thing.name,
-    ),
+    ...(tape ? countDrops(tape, withWords) : { tape, words: [] }),
+    again: stay && { week: before.week, ...stay },
     questions: questions.map(([slug, q]) => ({ slug, text: q.text })),
   };
 }
 
-export function countWeek(week, raw) {
+export function countWeek(week, raw, words = {}, before = NO_WEEK_BEFORE) {
   const all = Object.entries(raw);
   const reads = all.flatMap(([, q]) => q.responses.map((r) => readAnswer(r)));
   const asked = reads.filter((r) => r.asked);
@@ -94,6 +104,7 @@ export function countWeek(week, raw) {
     late: asked.filter((r) => r.at >= LATE_PART).length,
     at: median(asked.map((r) => r.at)),
     namesBefore: Math.round((names / Math.max(1, asked.length)) * 10) / 10,
-    things: THINGS.map((thing) => countThing(thing, about(thing))).filter((t) => t.asked),
+    left: countLeft(THINGS, raw, words),
+    things: THINGS.map((thing) => countThing(thing, about(thing), words, before)).filter((t) => t.asked),
   };
 }

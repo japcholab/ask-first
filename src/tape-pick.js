@@ -1,11 +1,14 @@
-// 줄자에 걸 답 하나를 고른다. 이름을 여럿 대고 끝에 가서 묻는 답 가운데, 자주 묻는 칸이 많이 든 짧은 문장.
+// 줄자에 걸 답 하나를 고른다. 이름을 여럿 대고 끝에 가서 묻는 답 가운데, 견줄 한마디가 많고 되묻는 말이 짧은 것.
+import { sameName } from './same-name.js';
+
 const LATE = 70;
 const SAID_MAX = 120;
 const SAID_SHORT = 46;
-const NAMES_SHOWN = 6;
-const NAME_GAP = 8;
-const FIRST_NAME = 5;
-const LAST_NAME_GAP = 9; // 줄자에서 글자가 겹치지 않는 사이
+export const NAMES_SHOWN = 6;
+export const GAP = 11; // 줄자에서 이름표가 겹치지 않는 사이
+export const FIRST_SPOT = 7; // 이보다 위에 걸면 줄자 통에 가린다.
+const LAST_GAP = 12; // 마지막 이름표와 되묻는 말 사이
+const WORDS_WANTED = 5;
 const TOP_FIELDS = 3;
 const WORD_LONG = 16;
 const NOT_SHOWN = /TV Plus$|[\u3400-\u9fff]/; // TV에 딸린 무료 채널은 사는 물건이 아니고, 한자로 적힌 이름은 읽을 수 없다.
@@ -29,20 +32,36 @@ function extraWords(question, name) {
     .split(/\s+/)
     .filter((w) => !PLAIN.test(w) && !isName(w)).length;
 }
-function shownNames({ names, at }) {
-  const inside = names.filter(
-    ([spot, name]) => spot >= FIRST_NAME && spot <= at - LAST_NAME_GAP && !NOT_SHOWN.test(name),
-  );
-  return inside.reduce((out, name) => {
-    const fits = out.length < NAMES_SHOWN && (!out.length || name[0] - out.at(-1)[0] >= NAME_GAP);
-    return fits ? [...out, name] : out;
-  }, []);
+/** 줄자에 걸 수 있는 이름. 같은 이름이 두 번 나오면 처음 나온 자리에만 건다. */
+const readable = ({ names }) =>
+  names
+    .filter(([, name]) => !NOT_SHOWN.test(name))
+    .filter(([, name], i, all) => all.findIndex(([, other]) => sameName(name, other)) === i);
+/**
+ * 이름표를 걸 자리. 답에 나온 자리에 걸되, 가까우면 겹치지 않을 만큼만 위아래로 옮긴다.
+ * taken은 이미 이름표가 걸려 있어 피해야 하는 자리다. [답에 나온 자리, 이름, 거는 자리]로 돌려준다.
+ */
+export function hangNames(names, end, taken = []) {
+  const near = (spot) => taken.find((t) => Math.abs(t - spot) < GAP);
+  const below = (spot) => (near(spot) === undefined ? spot : below(near(spot) + GAP));
+  const above = (spot) => (near(spot) === undefined ? spot : above(near(spot) - GAP));
+  const spots = names.map(([at]) => Math.max(FIRST_SPOT, at));
+  for (let i = 0; i < spots.length; i += 1) spots[i] = below(i ? Math.max(spots[i], spots[i - 1] + GAP) : spots[i]);
+  for (let i = spots.length - 1, limit = end - LAST_GAP; i >= 0; i -= 1, limit = spots[i + 1] - GAP)
+    spots[i] = above(Math.min(spots[i], limit));
+  return names.map(([at, name], i) => [at, name, spots[i]]);
 }
-/** reads는 이 물건의 답들, order는 자주 묻는 순서로 늘어놓은 칸. */
-export function pickTape(reads, order, name) {
+/**
+ * reads는 이 물건의 답들, order는 자주 묻는 순서로 늘어놓은 칸, wordsFor는 그 답과 견줄 한마디의 수.
+ * wasPicked는 지난주에도 건 답인지. 같은 답을 계속 걸어야 주가 바뀔 때 떨어진 이름을 셀 수 있다.
+ */
+export function pickTape(reads, order, name, wordsFor = () => 0, wasPicked = () => false) {
   const score = (r) =>
+    (wasPicked(r.slug, r.ai) ? 25 : 0) +
     order.slice(0, TOP_FIELDS).filter((k) => r.fields.has(k)).length * 10 +
-    shownNames(r).length * 5 -
+    Math.min(NAMES_SHOWN, readable(r).length) * 5 -
+    Math.max(0, readable(r).length - NAMES_SHOWN) * 6 +
+    Math.min(WORDS_WANTED, wordsFor(r.slug, r.ai)) * 7 -
     Math.max(0, cleanText(r.said).length - SAID_SHORT) / 3 -
     extraWords(r.question, name) * 10 +
     (saysName(r.question, name) ? 15 : 0) -
@@ -53,5 +72,5 @@ export function pickTape(reads, order, name) {
     .sort((a, b) => score(b) - score(a));
   if (!best) return null;
   const words = [...best.fields.values()].map((f) => f.word);
-  return { ai: best.ai, slug: best.slug, at: best.at, names: shownNames(best), said: cleanText(best.said), words };
+  return { ai: best.ai, slug: best.slug, at: best.at, all: readable(best), said: cleanText(best.said), words };
 }

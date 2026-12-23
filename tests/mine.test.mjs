@@ -1,7 +1,7 @@
 // 내 치수: 이 기기에만 적고, 다음 물건으로 옮기고, 아이 나이는 올 때마다 다시 센다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ageText, askAroundLetter, letter, newAsks, openMine, replyLetter, shown } from '../src/mine.js';
+import { ageText, askAroundLetter, letter, newAsks, openMine, replyLetter, shown, weekPassed } from '../src/mine.js';
 
 function fakeStorage() {
   const box = new Map();
@@ -40,6 +40,7 @@ test('AI에게 보낼 글에는 적은 칸만 넣는다', () => {
     ]),
     '유모차 추천해 줘.\n- 아이 나이: 8개월\n- 예산: 30만 원\n빠진 것이 있으면 추천하기 전에 먼저 물어봐 줘.',
   );
+  assert.match(letter('유모차', [], '쌍둥이'), /^쌍둥이 유모차 추천해 줘\.\n빠진 것이/);
   assert.match(replyLetter([['예산', '30만 원']]), /^내 조건은 이래\. 여기에 맞춰 다시 골라 줘\.\n- 예산: 30만 원$/);
 });
 test('모르는 칸은 아는 사람에게 물을 글로 만든다', () => {
@@ -53,6 +54,15 @@ test('걸어 둔 뒤로 새로 묻는 칸만 알린다', () => {
   mine.hang('전기차', '2026-12-24', 2, ['budget', 'use']);
   assert.deepEqual(newAsks(mine.tags.전기차, ['budget', 'use', 'often']), ['often']);
   assert.deepEqual(newAsks(undefined, ['budget']), []);
+});
+test('걸어 둔 뒤에 새 측정이 나왔을 때만 떨어진 이름을 알린다', () => {
+  const mine = openMine(fakeStorage());
+  mine.hang('유모차', '2026-12-24', 2, ['child'], '2026-12-20');
+  assert.equal(weekPassed(mine.tags.유모차, '2026-12-20'), false);
+  assert.equal(weekPassed(mine.tags.유모차, '2026-12-27'), true);
+  assert.equal(weekPassed(undefined, '2026-12-27'), false);
+  mine.write('유모차', 'word', '쌍둥이');
+  assert.deepEqual(mine.of('카시트'), {}, '한마디는 그 물건에만 남는다');
 });
 test('저장이 막힌 브라우저에서도 창을 닫을 때까지는 쓸 수 있다', () => {
   const mine = openMine(blocked);

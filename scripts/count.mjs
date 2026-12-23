@@ -1,10 +1,14 @@
 // 받아 둔 답을 센다. 실행: npm run count (가장 최근 주) / node scripts/count.mjs 2026-12-20
 //   data/weeks/<주>.json  물건마다 되물은 칸, 횟수, 되물은 문장 하나. 지난 주는 합계만 남긴다.
 //   data/asked/<주>.json  질문마다 AI가 되물은 칸의 이름. 다음 주와 견주는 데 쓴다.
+//   data/again.json       같은 질문을 다음 주에 그대로 물었을 때 남은 이름의 수. 두 주의 답이 모두 이 컴퓨터에 있을 때만 다시 센다.
+// data/words.json은 센 것이 아니라 질문의 조건을 짧게 줄여 손으로 적은 말이다. 빈 글은 조건이 없는 질문, null은 쓰지 않는 질문이다.
 // 답 원문(data/raw)은 이 컴퓨터에만 두고 저장소에 올리지 않는다.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { askedMap, countTold } from '../src/compare.js';
 import { countWeek } from '../src/count.js';
+import { countAgain, namesIn } from '../src/drops.js';
+import { THINGS } from '../src/things.js';
 
 const WEEK_FILE = /^\d{4}-\d\d-\d\d\.json$/;
 const weeksIn = (dir) =>
@@ -30,8 +34,33 @@ for (const w of kept)
   if (w === week || !existsSync(`data/asked/${w}.json`) || process.argv.includes('--all'))
     save(`data/asked/${w}.json`, askedMap(read(`data/raw/${w}.json`)));
 const raw = read(`data/raw/${week}.json`);
-const result = { ...countWeek(week, raw), told: countTold(raw) };
+const words = read('data/words.json');
+
+/** 지난주에 같은 질문에 같은 AI가 댄 이름. 답 원문이 없는 곳(새벽 작업)에서는 지난주 줄자에 건 이름을 쓴다. */
+function weekBeforeOf() {
+  const last = weeksIn('data/weeks')
+    .filter((w) => w < week)
+    .at(-1);
+  if (!last) return undefined;
+  const key = (slug, ai) => `${ai} ${slug}`;
+  const tapes = (read(`data/weeks/${last}.json`).things || []).map((t) => t.tape).filter(Boolean);
+  const hung = new Map(tapes.map((t) => [key(t.slug, t.ai), t.names.map(([, name]) => name)]));
+  const answers = kept.includes(last) ? read(`data/raw/${last}.json`) : null;
+  return {
+    week: last,
+    names: (slug, ai) => (answers ? namesIn(answers[slug], ai) : hung.get(key(slug, ai)) || null),
+    wasPicked: (slug, ai) => hung.has(key(slug, ai)),
+  };
+}
+const result = { ...countWeek(week, raw, words, weekBeforeOf()), told: countTold(raw) };
 save(`data/weeks/${week}.json`, result);
+const weekBefore = kept.filter((w) => w < week).at(-1);
+if (weekBefore)
+  save('data/again.json', {
+    from: weekBefore,
+    to: week,
+    ...countAgain(THINGS, read(`data/raw/${weekBefore}.json`), raw, words),
+  });
 // 지난 주는 이번 주와 견줄 합계만 남긴다. 물건마다 센 것은 가장 최근 주만 쓴다.
 for (const w of weeksIn('data/weeks').filter((w) => w < week)) {
   const { things, ...sums } = read(`data/weeks/${w}.json`);

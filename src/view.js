@@ -1,6 +1,7 @@
 // 치수표와 줄자, 잰 결과의 HTML. 짓는 때(scripts/build.mjs)와 브라우저(src/app.js)가 같은 함수를 쓴다.
 import { aiName } from './ais.js';
 import { kindById } from './kinds.js';
+import { EMPTY } from './messages.js';
 
 export const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -53,24 +54,113 @@ function markWords(said, words) {
   }
   return out + esc(said.slice(from));
 }
+const COUNTS = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+/** 이름을 세는 말. 4 → 넷, 12 → 12개 */
+export const countWord = (n) => COUNTS[n] ?? `${n}개`;
+
+/** 줄자에 거는 이름표. 끈은 답에 나온 자리에서 나오고, 이름표는 옆 이름과 겹치지 않는 자리에 걸린다. */
+export function nameTag([at, name, hang], state = '', order = 0) {
+  const lean = hang > at ? 'low' : hang < at ? 'high' : '';
+  return `<li class="${[state, lean].filter(Boolean).join(' ')}" style="--at:${at};--hang:${hang};--n:${order}"><span>${esc(name)}</span></li>`;
+}
+/** 브라우저가 이름을 떨어뜨릴 때 쓰는 자료. 이름은 AI 한 곳이 댄 것만 싣는다. */
+export const dropOf = ({ tape, ...thing }, week) => ({
+  week,
+  ai: aiName(tape.ai),
+  slug: tape.slug,
+  asked: textOf(thing, tape.slug),
+  total: tape.total,
+  names: tape.names,
+  words: thing.words.map((w) => ({ ...w, asked: textOf(thing, w.slug) })),
+});
+/** 한마디를 더한 뒤 줄자에 걸린 이름: 남은 것, 떨어진 것, 새로 댄 것. */
+export const hungNames = ({ names }, word) => [
+  ...names.map((name, i) => nameTag(name, word && (word.kept.includes(i) ? 'kept' : 'fell'))),
+  ...(word?.fresh || []).map((name, i) => nameTag(name, 'new', i)),
+];
+/** 어느 한마디를 눌러도 맞는 제목 두 줄. 가장 적게 떨어지는 한마디를 기준으로 적는다. */
+export function headline(name, { total, words }) {
+  const least = total - Math.max(...words.map((w) => w.left));
+  const first = `AI가 추천한 ${name} ${countWord(total)},`;
+  if (least === total) return [first, '한마디면 모두 떨어져요'];
+  if (least >= total / 2) return [first, `한마디면 ${josa(countWord(least), '은', '는')} 떨어져요`];
+  return [first, '한마디에 몇이 남을까요?'];
+}
+/** 한마디마다 따로 열리는 쪽의 제목 두 줄. */
+export function wordHeadline(name, { total }, { word, left }) {
+  const asked = `${josa(wordedName(word, name), '을', '를')} 물으면`;
+  if (left === total) return [asked, `추천 ${josa(countWord(total), '이', '가')} 그대로예요`];
+  if (!left) return [asked, `추천 ${josa(countWord(total), '이', '가')} 모두 바뀌어요`];
+  return [asked, `추천 ${countWord(total)} 중 ${josa(countWord(total - left), '이', '가')} 바뀌어요`];
+}
+/** 한마디를 물건 이름 앞에 붙인다. '흑맥주'처럼 이미 물건 이름으로 끝나는 말에는 붙이지 않는다. */
+export const wordedName = (word, name) => (!word || word.endsWith(name) ? word || name : `${word} ${name}`);
+/** 이름이 얼마나 떨어졌는지 짧게. '넷 중 셋' 또는 '넷 모두' */
+export const fellOf = (total, left) =>
+  left ? `${countWord(total)} 중 ${countWord(total - left)}` : `${countWord(total)} 모두`;
+/** 한마디에 몇이 떨어졌는지. */
+export function verdict({ total, left, word }) {
+  const said = `‘${esc(word)}’ 한마디에`;
+  const all = countWord(total);
+  if (left === total) return `${said}도<br><b>${josa(all, '이', '가')} 모두 남았어요</b>`;
+  if (!left) return `${said}<br><b>${josa(all, '이', '가')} 모두 떨어졌어요</b>`;
+  return `${said}<br>${all} 중 <b>${josa(countWord(total - left), '이', '가')} 떨어졌어요</b>`;
+}
+/** 줄자 통에 새긴 글. 한마디를 더하면 질문도 바뀐다. 누르면 GenRank.com의 그 질문이 열린다. */
+export function caseInside(drop, word) {
+  const hung = !word && drop.total > drop.names.length ? `(이름 ${drop.total}개 중 ${drop.names.length}개)` : '';
+  return `<b>“${esc((word || drop).asked)}”</b><small>${drop.ai}의 답${hung}, ${weekTag(drop.week)}</small>`;
+}
+export function outView(drop, word) {
+  const fell = drop.names.filter((_, i) => !word.kept.includes(i));
+  const pile = fell.map(([, name]) => `<li>${esc(name)}</li>`).join('');
+  return `<p class="verdict">${verdict({ ...word, total: drop.total })}</p>
+<ul class="pile" aria-label="떨어진 이름">${pile}</ul>`;
+}
+
 const TICKS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
-const TICK_GAP = 5;
-/** 줄자. 추천한 이름은 답에 처음 나온 자리에, 되묻는 말은 그 말이 시작하는 자리에 건다. */
-export function tapeView({ tape }) {
+const TICK_GAP = 9;
+const SAID_SHORT = 60; // 되묻는 말이 이보다 길면 작은 글자로 적는다.
+/** 줄자. 길이가 답 전체이고, 이름은 답에 나온 자리에, 되묻는 말은 그 말이 시작하는 자리에 건다. first는 처음부터 떨어뜨려 둘 한마디의 순서. */
+export function tapeView(thing, week, first) {
+  const { tape } = thing;
+  const drop = dropOf(thing, week);
+  const word = drop.words[first];
   const ticks = TICKS.filter((n) => Math.abs(n - tape.at) > TICK_GAP).map((n) => `<b style="--at:${n}">${n}</b>`);
-  const names = tape.names.map(([at, name]) => `<li style="--at:${at}"><span>${esc(name)}</span></li>`);
-  return `<div class="case" aria-hidden="true"></div>
+  return `<a class="case" id="case" href="${questionUrl((word || drop).slug)}">${caseInside(drop, word)}</a>
 <div class="view" id="view"><div class="roll" id="roll">
 <div class="tape" aria-hidden="true">${ticks.join('')}<b class="here" style="--at:${tape.at}">${tape.at}</b></div>
-<ol class="names" aria-label="추천한 이름이 나온 자리">${names.join('')}</ol>
-<p class="ask" style="--at:${tape.at}"><small>답을 ${tape.at}% 읽어야 나오는 말</small>${markWords(tape.said, tape.words)}
-<span class="hint" aria-hidden="true">줄자 끝을 잡고 위로 올려 보세요</span></p>
+<ol class="names" id="names" aria-label="AI가 추천한 이름">${hungNames(drop, word).join('')}</ol>
+<div class="end" style="--at:${tape.at}"><p class="ask${tape.said.length > SAID_SHORT ? ' long' : ''}"><small>답을 ${tape.at}% 읽어야 나오는 말</small>${markWords(tape.said, tape.words)}</p>
+<div class="out" id="out" aria-live="polite">${word ? outView(drop, word) : ''}</div></div>
 <button class="tip" id="tip" type="button" aria-label="줄자 끝을 위로 올려 치수표 펴기"><i></i></button>
 </div></div>`;
 }
+/** 되묻는 말에 답하듯 누르는 한마디. 스크립트가 없으면 그 질문의 쪽으로 간다. */
+export function wordsView(thing, root, first) {
+  if (!thing.words.length) return '';
+  const chips = thing.words.map(
+    (w, i) =>
+      `<li><a class="word" href="${wordUrl(root, w.slug)}"${i === first ? ' aria-current="true"' : ''}>${esc(w.word)}</a></li>`,
+  );
+  return `<div class="words" id="words"><p>내 사정 한마디를 눌러 보세요</p><button type="button" class="line" id="share">결과 보내기</button>
+<ul>${chips.join('')}<li><button type="button" class="own" id="own">직접 적기</button></li></ul></div>`;
+}
+export const wordUrl = (root, slug) => `${root}q/${slug}/`;
 
 const CHIPS = 6;
 const PLACEHOLDER = { budget: '예: 30만 원' };
+/** 치수표의 첫 칸. 줄자에서 이름을 떨어뜨린 한마디가 여기에 적히고, 보낼 글의 첫 줄이 된다. */
+const wordRow = ({ name, words }) =>
+  words.length
+    ? `<fieldset class="row" data-k="word" data-label="어떤 ${esc(name)}"><legend>어떤 ${esc(name)}</legend>
+<p class="val" aria-live="polite"></p><div class="ch">${words
+        .slice(0, CHIPS)
+        .map((w) => chip(w.word))
+        .join(
+          '',
+        )}<input type="text" name="word" maxlength="40" placeholder="직접 적기" aria-label="어떤 ${esc(name)}인지 직접 적기" autocomplete="off"></div></fieldset>`
+    : '';
 const chip = (text) => `<button type="button" data-v="${esc(text)}">${esc(text)}</button>`;
 function inputsFor({ k, label, options }) {
   const kind = kindById(k);
@@ -96,7 +186,7 @@ export function tagView(thing, week) {
     .map((f) => `${esc(f.label)} ${f.n}번`);
   return `<section class="tag" id="tag" aria-label="${esc(thing.name)} 치수표"><h2>${esc(thing.name)} 치수표</h2>
 <p class="by">AI ${Object.keys(thing.ais).length}곳이 ${josa(thing.name, '을', '를')} 추천하고 ${thing.asked}번 되물었어요. 많이 물은 것부터예요. ${weekTag(week)}</p>
-${rows.map((f) => rowView(f, thing)).join('\n')}
+${wordRow(thing)}${rows.map((f) => rowView(f, thing)).join('\n')}
 <button type="button" class="btn ask-around" id="ask-around">모르는 칸은 아는 사람에게 물어보기</button>
 <p class="rest">${rare.length ? `드물게 묻는 것: ${rare.join(', ')}<br>` : ''}적은 것은 이 기기에만 남아요. 아이 나이나 집 크기처럼 그대로인 것은 다음 물건에도 적혀 있어요.</p>
 <button type="button" class="line" id="again">AI가 한 답의 줄자 다시 보기</button></section>`;
@@ -131,8 +221,7 @@ export const measureForm = (
 const SAID_SHOWN = 140;
 /** 받은 답을 잰 결과. known은 적어 둔 치수. */
 export function measuredView({ hit, fields }, known) {
-  if (!hit)
-    return '<p class="note"><b>되묻는 말이 없어요.</b> AI가 내 조건을 모르는 채로 골랐어요. 치수표를 적어 다시 물어보세요.</p>';
+  if (!hit) return `<p class="note"><b>${EMPTY.noAsk}</b> ${EMPTY.noAskNext}</p>`;
   const rows = fields.map(({ k, label }) => {
     const mine = known[k]
       ? `<span class="hand">${esc(known[k])}</span>`
@@ -141,7 +230,7 @@ export function measuredView({ hit, fields }, known) {
   });
   const reply = rows.length
     ? `<ul class="reply">${rows.join('')}</ul><button type="button" class="btn dark" id="reply-copy">답장 복사하기</button>`
-    : '<p>무엇을 묻는지는 알아내지 못했어요. 물은 문장을 직접 읽어 보세요.</p>';
+    : `<p>${EMPTY.noField}</p>`;
   return `<div class="flat" role="img" aria-label="답을 ${hit.at}% 읽은 자리"><i style="left:${hit.at}%"></i><b style="left:${hit.at}%">${hit.at}</b></div>
 <p class="note"><b>답을 ${hit.at}% 읽은 자리에서 물었어요.</b> “${esc(hit.said.slice(0, SAID_SHOWN))}”</p>${reply}`;
 }
