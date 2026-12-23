@@ -10,6 +10,7 @@ import {
   josa,
   labelOf,
   num,
+  outOf,
   questionUrl,
   saidView,
   textOf,
@@ -39,7 +40,7 @@ export function leftView({ left, again }, sample, week, root) {
     `<li><b>${label}</b><em>${per100(count)}개 남음</em><span class="strip"><i style="width:${per100(count)}%"></i></span>
 <small>예: ${example.map(({ slug, text }) => askLink(slug, text)).join(' → ')}</small></li>`;
   return `<section class="part" id="left"><h2>한마디를 더하면 이름 100개 중 ${100 - per100(left.word)}개가 떨어져요</h2>
-<p>조건 없이 물은 답의 이름을 다른 답에서 찾아봤어요. 같은 물건을 물은 질문끼리, 같은 AI의 답끼리만 견줬어요. ${weekTag(week)}</p>
+<p>내 사정을 적지 않은 질문의 답에서 이름을 꺼내, 다른 답에도 있는지 찾아봤어요. 같은 물건을 물은 질문끼리, 같은 AI의 답끼리만 견줬어요. ${weekTag(week)}</p>
 <ul class="strips">${bar('같은 질문을 일주일 뒤에 그대로', again, [plain])}
 ${bar('‘가성비 좋은’을 ‘가장 좋은’처럼 말만 바꿔서', left.plain, left.reworded)}
 ${bar('내 사정 한마디를 더해서', left.word, [plain, asked(sample.words[0].slug)])}</ul>
@@ -48,13 +49,14 @@ ${bar('내 사정 한마디를 더해서', left.word, [plain, asked(sample.words
 }
 
 /** 떨어진 이름을 센 법과 한계. 한마디 탓만은 아니라는 것과 싣지 않은 것까지 적는다. */
-export function dropsHow({ left, again, shown }, week) {
+export function dropsHow({ left, again, shown, before, lastWeek }, week) {
   const { word, plain, questions, things } = left;
   const hung = shown.flatMap(({ tape, words }) => [...tape.names, ...words.flatMap((w) => w.fresh)]);
   const told = { names: hung.length, none: hung.filter(([, , , said]) => !said).length };
   return `<section class="part" id="drops"><h2>떨어진 이름은 이렇게 셌어요</h2>
-<p>같은 물건을 물은 질문끼리 짝을 지었어요. “가성비 좋은 유모차는?”처럼 조건이 없는 질문의 답에서 이름을 꺼내, “쌍둥이 유모차 추천해 줘”처럼 한마디를 더한 질문의 답에도 있는지 찾아요. 같은 AI가 같은 주에 한 답끼리만 견줘요. 물건 ${things}가지, 한마디를 더한 질문 ${questions}개, 이름 ${num(word.names)}개예요. ${weekTag(week)}</p>
+<p>같은 물건을 물은 질문끼리 짝을 지었어요. “가성비 좋은 유모차는?”처럼 내 사정을 적지 않은 질문의 답에서 이름을 꺼내, “쌍둥이 유모차 추천해 줘”처럼 한마디를 더한 질문의 답에도 있는지 찾아요. 같은 AI가 같은 주에 한 답끼리만 견줘요. 물건 ${things}가지, 한마디를 더한 질문 ${questions}개, 이름 ${num(word.names)}개예요. ${weekTag(week)}</p>
 <p>줄자에 건 답이 “대용량 에어프라이어 추천해 줘”처럼 이미 조건이 있는 질문의 답이면, 그 조건 대신 다른 한마디로 물은 답과 견줘요. 이런 답은 위의 수에 넣지 않았어요.</p>
+${before?.left ? `<h3>한 주만 그런 것은 아니에요</h3><p>${weekLabel(lastWeek)}의 답을 같은 방법으로 세어도 이름 ${num(before.left.word.names)}개 중 ${num(before.left.word.left)}개, 100개 중 ${per100(before.left.word)}개만 남았어요.</p>` : ''}
 <h3>남았다고 넉넉하게 셌어요</h3><p>한글과 영문으로 다르게 적은 이름, 모델 번호만 다른 이름, 목록에는 없고 글에만 나온 이름도 남은 것으로 쳤어요. 그래서 실제로는 더 떨어질 수 있어요.</p>
 <h3>한마디 때문에만 떨어지는 것은 아니에요</h3><p>같은 질문을 일주일 뒤에 그대로 해도 100개 중 ${per100(again)}개만 남아요. ‘가성비 좋은’을 ‘가장 좋은’처럼 말만 바꿔도 ${per100(plain)}개만 남고, 내 사정 한마디를 더하면 ${per100(word)}개예요. 떨어진 물건이 나쁘다는 뜻도, 적고 물으면 추천이 꼭 더 맞는다는 뜻도 아니에요. 방금 받은 이름을 그대로 믿기 전에 사정부터 적어 보라는 뜻이에요.</p>
 <h3>이름마다 한 말은 이렇게 골랐어요</h3><p>그 이름이 든 문장 가운데 다른 이름이 섞이지 않은 것을 먼저 골라요. 이름만 적힌 제목이면 바로 아래 설명을 옮기고, 100자를 넘으면 줄여요. 줄자에 거는 이름 ${num(told.names)}개 가운데 ${told.none}개는 까닭이 적힌 우리말 문장을 찾지 못해 비워 뒀어요.</p>
@@ -110,7 +112,7 @@ export function againView(thing, week) {
   const { total, left } = thing.again;
   const { slug, ai } = thing.tape;
   const now = left
-    ? `${countWord(total)} 중 ${josa(countWord(total - left), '이', '가')} 떨어졌어요`
+    ? `${josa(outOf(total, total - left), '이', '가')} 떨어졌어요`
     : `${josa(countWord(total), '이', '가')} 모두 떨어졌어요`;
   const title =
     left === total
@@ -138,12 +140,12 @@ ${askedList(`예산이나 아이 나이를 적은 질문 ${written.length}개`, 
 }
 
 /** 먼저 묻는 답은 드물고 거의 다 끝에 가서 묻는다는 근거. 글 하나를 줄자 하나로 놓고 앞과 끝에 표시한다. */
-export function lateView({ answers, first, late, namesBefore }, before, week) {
+export function lateView({ answers, asked, first, late, namesBefore }, before, week) {
   const change = before
     ? `${weekLabel(before.week)}에는 ${num(before.answers)}편 중 ${before.first.n}편이었어요. `
     : '';
   return `<section class="part" id="late"><h2>추천하기 전에 먼저 물은 답은 ${num(answers)}편 중 ${first.n}편이에요</h2>
-<p>${num(late)}편은 글을 80% 넘게 쓴 뒤에 물었어요. 되물은 답은 그 앞에 이름을 평균 ${namesBefore}개 댔어요. ${weekTag(week)}</p>
+<p>되물은 답 ${num(asked)}편 가운데 ${num(late)}편은 글을 80% 넘게 쓴 뒤에 물었어요. 그 앞에 댄 이름은 평균 ${namesBefore}개예요. ${weekTag(week)}</p>
 <div class="whole" role="img" aria-label="글 하나를 100으로 볼 때 앞 25 안에서 물은 답 ${first.n}편, 80을 넘긴 뒤 물은 답 ${num(late)}편"><b style="--from:0;--to:25">${first.n}편</b><b style="--from:80;--to:100">${num(late)}편</b><i style="--at:25">25</i><i style="--at:80">80</i></div>
 <p>${change}AI가 먼저 묻게 되면 이 치수표는 필요 없어져요. 그날이 오는지 매주 다시 세고 있어요.</p>
 ${askedList(`먼저 물은 답이 있는 질문 ${first.questions.length}개`, first.questions)}

@@ -486,6 +486,22 @@ body:not(.dropped) #share {
   font-size: 15.5px;
   font-weight: 500;
 }
+/* 매주 바뀌는 것 한 줄. 줄 전체가 누르는 자리다. */
+.weekly {
+  display: block;
+  padding: 11px var(--pad) 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--chalk-dim);
+  text-decoration: none;
+}
+.weekly b {
+  font-weight: 500;
+  color: var(--chalk);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
 #source {
   padding: 12px var(--pad) 0;
   font-size: 14.5px;
@@ -1406,7 +1422,9 @@ dialog h3 {
     display: none;
   }
   .js.on .view,
-  .js.on .words {
+  .js.on .words,
+  .js.on .weekly,
+  .dropped .weekly {
     display: none;
   }
   /* 이름이 떨어진 뒤에 나오는 버튼. 한마디 바로 아래에 놓여 한마디를 가리지 않는다. */

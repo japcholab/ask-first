@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { load } from '../scripts/data.mjs';
-import { countWord, josa, questionUrl, rowsOf, weekLabel } from '../src/view.js';
+import { countWord, josa, outOf, questionUrl, rowsOf, weekLabel } from '../src/view.js';
 
 const OUT = process.env.OUT_DIR || 'dist';
 const { week, data, things } = load();
@@ -99,14 +99,17 @@ test('치수표는 스크립트 없이도 첫 HTML에 있고, 횟수마다 그 G
   }
 });
 test('치수표마다 사러 가는 날이 있고, 지난주에 떨어진 이름의 수가 센 값과 같다', () => {
+  assert.deepEqual([outOf(5, 2), outOf(13, 5)], ['다섯 중 둘', '13개 중 5개'], '열을 넘으면 둘 다 숫자로 적는다');
   for (const thing of things) {
     const html = read(`${thing.slug}/index.html`);
     assert.match(html, /<input type="date" id="buy-day"/, thing.name);
     const gone = thing.again ? thing.again.total - thing.again.left : 0;
-    if (!gone) assert.match(html, /이름은 새 측정이 나올 때마다 바뀔 수 있어요/, thing.name);
-    else if (thing.again.left)
-      assert.ok(html.includes(`지난주에 댄 이름 ${countWord(thing.again.total)} 중 ${countWord(gone)}`), thing.name);
-    else assert.ok(html.includes(`지난주에 댄 이름 ${josa(countWord(gone), '이', '가')} 모두`), thing.name);
+    const weekly = !gone
+      ? '이름은 새 측정이 나올 때마다 바뀔 수 있어요'
+      : `지난주에 댄 이름 ${thing.again.left ? outOf(thing.again.total, gone) : `${josa(countWord(gone), '이', '가')} 모두`}`;
+    // 치수표에 한 번, 한마디가 있는 물건은 첫 화면의 마지막 줄에 한 번 더 적는다.
+    assert.equal(html.split(weekly).length - 1, thing.words.length ? 2 : 1, thing.name);
+    assert.equal(html.includes('id="weekly" href="#buy"'), thing.words.length > 0, thing.name);
   }
 });
 test('물건 쪽과 한마디 쪽에서 파는 사람의 쪽으로 가면 그 물건이 골라진다', () => {

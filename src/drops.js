@@ -51,7 +51,7 @@ function freshNames(answer, base, end, keptSpots) {
 }
 /**
  * 줄자에 건 답(tape)과 한마디씩 더한 답을 견준다.
- * tape.word는 줄자에 건 답의 질문에 이미 들어 있던 조건이다. 빈 글이면 조건 없이 물은 답이다.
+ * tape.word는 줄자에 건 답의 질문에 이미 들어 있던 조건이다. 빈 글이면 내 사정을 적지 않은 질문의 답이다.
  * left는 답에 나온 이름 가운데 남은 수, kept는 줄자에 건 이름 가운데 남은 것의 순서, fresh는 새 이름이다.
  */
 export function countDrops({ all, ...tape }, asked) {
@@ -105,7 +105,7 @@ function compare(total, before, after) {
   total.left += before.e.filter(remains).length;
 }
 /**
- * 조건 없이 물은 답의 이름이 얼마나 남는지 한 주 전체에서 센다.
+ * 내 사정을 적지 않은 질문의 답에서 꺼낸 이름이 얼마나 남는지 한 주 전체에서 센다.
  * word  한마디를 더한 질문의 답에    plain  '가성비 좋은'을 '가장 좋은'처럼 말만 바꾼 질문의 답에
  */
 export function countLeft(things, raw, words) {
@@ -135,7 +135,7 @@ export function countLeft(things, raw, words) {
   const clear = ([a, b]) => a.text.startsWith('가성비 좋은') && b.text.startsWith('가장 좋은');
   return { ...total, reworded: reworded.find(clear) || reworded[0] || null };
 }
-/** 견줌의 기준: 조건 없는 같은 질문을 다음 주에 그대로 물었을 때 남은 이름. */
+/** 견줌의 기준: 내 사정을 적지 않은 같은 질문을 다음 주에 그대로 물었을 때 남은 이름. */
 export function countAgain(things, before, after, words) {
   const total = sum();
   const slugs = new Set(

@@ -68,7 +68,7 @@ test('같은 AI가 같은 물건을 두고 한 답끼리만 견준다', () => {
 test('한마디를 더한 답에 없는 이름이 떨어지고 새 이름이 걸린다', () => {
   const { tape: hung, words } = countDrops(tape, askedWith(stroller, questions));
   assert.equal(hung.total, 4);
-  assert.equal(hung.word, '', '조건 없이 물은 답');
+  assert.equal(hung.word, '', '내 사정을 적지 않은 질문의 답');
   assert.equal(words.length, 1);
   const [{ word, left, kept, fresh }] = words;
   assert.equal(word, '쌍둥이');

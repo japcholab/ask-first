@@ -136,6 +136,13 @@ export function setUpTag({ page, mine, day, wide }) {
     $('input', wordRow).focus({ preventScroll: true });
   });
 
+  /** 첫 화면에서 매주 떨어지는 이름을 보고 알림을 받으려는 때. 치수표를 펴고 '사러 가는 날'로 간다. */
+  $('#weekly')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    open(false);
+    focusRow($('#buy'));
+  });
+
   /** 다시 왔을 때: 적어 둔 것을 펴고, 그 뒤로 떨어진 이름과 AI가 새로 묻는 칸을 알린다. */
   function greet() {
     const tag = mine.tags[name];

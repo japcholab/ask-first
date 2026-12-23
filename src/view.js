@@ -60,6 +60,9 @@ function markWords(said, words) {
 const COUNTS = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
 /** 이름을 세는 말. 4 → 넷, 12 → 12개 */
 export const countWord = (n) => COUNTS[n] ?? `${n}개`;
+/** 몇 가운데 몇. 열을 넘으면 둘 다 숫자로 적는다. '넷 중 셋', '13개 중 10개' */
+export const outOf = (total, n) =>
+  total < COUNTS.length ? `${countWord(total)} 중 ${countWord(n)}` : `${total}개 중 ${n}개`;
 
 /** 줄자에 거는 이름표. 끈은 답에 나온 자리에서 나오고, 이름표는 옆 이름과 겹치지 않는 자리에 걸린다. */
 export function nameTag([at, name, hang], state = '', order = 0) {
@@ -95,20 +98,20 @@ export function wordHeadline(name, { total }, { word, left }) {
   const asked = `${josa(wordedName(word, name), '을', '를')} 물으면`;
   if (left === total) return [asked, `추천 ${josa(countWord(total), '이', '가')} 그대로예요`];
   if (!left) return [asked, `추천 ${josa(countWord(total), '이', '가')} 모두 떨어져요`];
-  return [asked, `추천 ${countWord(total)} 중 ${josa(countWord(total - left), '이', '가')} 떨어져요`];
+  return [asked, `추천 ${josa(outOf(total, total - left), '이', '가')} 떨어져요`];
 }
 /** 한마디를 물건 이름 앞에 붙인다. '흑맥주'처럼 이미 물건 이름으로 끝나는 말에는 붙이지 않는다. */
 export const wordedName = (word, name) => (!word || word.endsWith(name) ? word || name : `${word} ${name}`);
 /** 이름이 얼마나 떨어졌는지 짧게. '넷 중 셋' 또는 '넷 모두' */
-export const fellOf = (total, left) =>
-  left ? `${countWord(total)} 중 ${countWord(total - left)}` : `${countWord(total)} 모두`;
+export const fellOf = (total, left) => (left ? outOf(total, total - left) : `${countWord(total)} 모두`);
 /** 한마디에 몇이 떨어졌는지. */
 export function verdict({ total, left, word }) {
   const said = `‘${esc(word)}’ 한마디에`;
   const all = countWord(total);
   if (left === total) return `${said}도<br><b>${josa(all, '이', '가')} 모두 남았어요</b>`;
   if (!left) return `${said}<br><b>${josa(all, '이', '가')} 모두 떨어졌어요</b>`;
-  return `${said}<br>${all} 중 <b>${josa(countWord(total - left), '이', '가')} 떨어졌어요</b>`;
+  const [whole, fell] = outOf(total, total - left).split(' 중 ');
+  return `${said}<br>${whole} 중 <b>${josa(fell, '이', '가')} 떨어졌어요</b>`;
 }
 /** 줄자 통에 새긴 글. 한마디를 더하면 질문도 바뀐다. 누르면 GenRank.com의 그 질문이 열린다. */
 export function caseInside(drop, word) {
@@ -177,6 +180,20 @@ export function wordsView(thing, root, first) {
 <ul>${chips.join('')}<li><button type="button" class="own" id="own">직접 적기</button></li></ul></div>`;
 }
 export const wordUrl = (root, slug) => `${root}q/${slug}/`;
+/** 지난주에 댄 이름이 이번 주 답에 얼마나 없는지. 매주 바뀌므로 다시 와 볼 이유가 된다. */
+function goneInWeek({ again }) {
+  const gone = again ? again.total - again.left : 0;
+  if (!gone) return '이름은 새 측정이 나올 때마다 바뀔 수 있어요.';
+  const those = again.left
+    ? josa(outOf(again.total, gone), '은', '는')
+    : `${josa(countWord(again.total), '이', '가')} 모두`;
+  return `AI가 지난주에 댄 이름 ${those} 이번 주 답에 없어요.`;
+}
+/** 첫 화면의 마지막 줄. 누르면 치수표의 '사러 가는 날'로 간다. 휴대폰에서는 한마디를 누르면 이 자리에 '적고 물어보기' 버튼이 온다. */
+export const weeklyView = (thing) =>
+  thing.words.length
+    ? `<a class="weekly" id="weekly" href="#buy">${goneInWeek(thing)} <b>사러 가기 전날 알림 받기</b></a>`
+    : '';
 
 const CHIPS = 6;
 const PLACEHOLDER = { budget: '예: 30만 원' };
@@ -208,12 +225,8 @@ const rowView = (
 <a class="cnt" href="${questionUrl(field.quote?.slug || thing.questions[0].slug)}">${thing.asked}편 중 ${field.n}편</a>
 <p class="val" aria-live="polite"></p><div class="ch">${inputsFor(field)}</div></fieldset>`;
 /** 사러 가는 날. 이름은 매주 바뀌므로 전날 저녁에 다시 열어 보게 한다. 이 물건의 지난주 이름이 그 이유가 된다. */
-function buyView({ again }) {
-  const gone = again ? again.total - again.left : 0;
-  const why = gone
-    ? `지난주에 댄 이름 ${again.left ? `${countWord(again.total)} 중 ${josa(countWord(gone), '은', '는')}` : `${josa(countWord(again.total), '이', '가')} 모두`} 이번 주 답에 없어요.`
-    : '이름은 새 측정이 나올 때마다 바뀔 수 있어요.';
-  return `<div class="buy"><h3>사러 가는 날</h3><p>${why} 사러 가기 전날 저녁 8시에 울리는 알림을 만들어 드려요. 받은 파일을 열면 내 달력에 들어가요.</p>
+function buyView(thing) {
+  return `<div class="buy" id="buy"><h3>사러 가는 날</h3><p>${goneInWeek(thing)} 사러 가기 전날 저녁 8시에 울리는 알림을 만들어 드려요. 받은 파일을 열면 내 달력에 들어가요.</p>
 <div class="ch"><input type="date" id="buy-day" aria-label="사러 가는 날"><button type="button" id="buy-go">달력 알림 받기</button></div></div>`;
 }
 /** 치수표. 칸과 보기와 횟수는 모두 AI가 되물은 말에서 센 것이다. */

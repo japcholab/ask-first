@@ -11,12 +11,14 @@ import {
   josa,
   measureForm,
   num,
+  outOf,
   quotesView,
   rowsOf,
   tagView,
   tapeView,
   textOf,
   weekLabel,
+  weeklyView,
   weekTag,
   wordedName,
   wordHeadline,
@@ -92,7 +94,7 @@ function table({ h1, thing, week, root, first }) {
   const picked = first === undefined ? '' : `‘${esc(thing.words[first].word)}’까지 `;
   return `<div class="table"><div class="left"><p class="notice" id="news" hidden></p><h1 id="h">${h1}</h1>
 ${tapeView(thing, week, first)}<div class="stub" aria-hidden="true">${thing.tape.at}</div>
-${wordsView(thing, root, first)}<p id="source" role="status" hidden></p></div>
+${wordsView(thing, root, first)}${weeklyView(thing)}<p id="source" role="status" hidden></p></div>
 <div class="right"><p class="notice" id="notice" hidden></p>${tagView(thing, week)}
 <div class="go"><p class="say" id="say">${esc(thing.name)} 추천해 줘. ${rowsOf(thing)
     .map((f) => esc(f.label))
@@ -106,7 +108,7 @@ const bodyTag = (thing, word) => `<body${thing.words.length ? ` class="has-words
 export function homePage({ week, data, before, again, thing, things, urlOf, site, ogOf, lastWeek, fresh }) {
   const title = `${NAME}: AI가 추천한 이름, 내 사정 한마디면 떨어져요`;
   const sample = [thing, ...things].find((t) => t.words.length && !t.tape.word);
-  const desc = `AI에게 조건 없이 물어 받은 이름은 한마디를 더하면 100개 중 ${100 - per100(data.left.word)}개가 떨어져요. 줄자에 걸린 이름을 한마디로 떨어뜨려 보고, 내 사정을 먼저 적어 다시 물어보세요. 물건 ${things.length}가지, ${weekLabel(week)} GenRank.com 측정.`;
+  const desc = `AI가 추천한 이름은 내 사정 한마디를 더하면 100개 중 ${100 - per100(data.left.word)}개가 새 답에 없어요. 일주일 뒤에 똑같이 물으면 ${100 - per100(again)}개예요. 줄자에 걸린 이름을 한마디로 떨어뜨려 보고, 사정부터 적어 다시 물어보세요. 물건 ${things.length}가지, ${weekLabel(week)} GenRank.com 측정.`;
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
@@ -143,6 +145,11 @@ ${tryView(things, week, './')}
 ${changedView(things, fresh, week, lastWeek, urlOf)}
 ${leftView({ left: data.left, again }, sample, week, './')}
 ${lateView(data, before, week)}
+${sellerNudge(
+  thing,
+  rowsOf(thing).map((f) => f.label),
+  './',
+)}
 </div>
 ${footer('./', week)}${shelf(things, urlOf, thing.name)}${scripts(page, './')}`;
 }
@@ -213,15 +220,15 @@ export function wordPage({ week, thing, word, things, urlOf, site, ogOf }) {
   const { total, ai, slug } = thing.tape;
   const full = wordedName(word.word, thing.name);
   const stays = word.left
-    ? `이름 ${countWord(total)} 중 ${countWord(word.left)}만 남아요`
+    ? `이름 ${outOf(total, word.left)}만 남아요`
     : `이름 ${josa(countWord(total), '이', '가')} 모두 떨어져요`;
   const fresh = word.fresh
     .slice(0, NAMES_TOLD)
     .map(([, name]) => name)
     .join(', ');
   const url = `${site}/q/${word.slug}/`;
-  const before = thing.tape.word ? wordedName(thing.tape.word, thing.name) : `조건 없이 ${thing.name}`;
-  const title = `${full} 추천: ${thing.tape.word ? josa(before, '을', '를') : '조건 없이'} 물었을 때의 ${stays} | ${NAME}`;
+  const before = thing.tape.word ? wordedName(thing.tape.word, thing.name) : `그냥 ${thing.name}`;
+  const title = `${full} 추천: ${josa(before, '을', '를')} 물었을 때의 ${stays} | ${NAME}`;
   const answer = `“${textOf(thing, slug)}”에 ${josa(aiName(ai), '이', '가')} 댄 이름 ${countWord(total)} 가운데 “${textOf(thing, word.slug)}”의 답에도 있는 것은 ${word.left ? countWord(word.left) : '없어요'}${word.left ? '예요' : ''}. 새로 댄 이름은 ${fresh} 등이에요.`;
   const desc = `${answer} ${weekLabel(week)} GenRank.com 측정.`;
   const ld = {
@@ -328,9 +335,9 @@ export function howPage(o) {
 <section class="part"><h2>어떻게 셌나요</h2>
 <p>답의 마지막 열 줄에서 “알려 주시면”, “말씀해 주세요”처럼 부탁하는 말과 내 조건을 묻는 물음표를 찾아요. 쉼표와 괄호로 나눠 예산, 아이 나이, 놓을 자리 같은 칸에 넣어요. 자리는 출처 주소를 뺀 글 전체를 100으로 놓고 잰 거예요.</p>
 <p>먼저 물은 답은 글의 앞 4분의 1에서 따로 찾아요. “전기가 들어오나요? 없다면 등유 난로”처럼 고르는 법을 적은 목록은 세지 않아요.</p>
-<h3>세지 않은 것</h3><p>“후기를 찾아드릴까요?” 같은 제안, “가볍게 들고 다니고 싶다면?” 같은 소제목, 매장에 문의하라는 안내, “조건을 알려 주세요”처럼 무엇을 묻는지 드러나지 않는 말.</p>
-<h3>틀릴 수 있는 것</h3><p>말의 모양으로 찾기 때문에 놓치는 물음이 있어요. 한 물건에 질문이 1개에서 12개뿐이라 횟수가 적은 칸은 다음 주에 순서가 바뀔 수 있어요. 피부 타입은 적어도 절반쯤 더 자세히 물었어요. 규칙과 시험은 <a href="${REPO}">코드</a>에 있어요.</p></section>
-${dropsHow({ left: data.left, again, shown: o.things }, week)}
+<h3>세지 않은 것</h3><p>“후기를 찾아드릴까요?” 같은 제안, “가볍게 들고 다니고 싶다면?”이나 “어떤 걸 사야 할까?” 같은 소제목, “주변에서 ‘이거 뭐지?’라는 말을 들어요”처럼 따옴표 속에 든 물음, 매장에 문의하라는 안내, “조건을 알려 주세요”처럼 무엇을 묻는지 드러나지 않는 말. 시연 영상에 나온 2,455편은 따옴표 속에 든 물음을 빼기 전에 센 수예요.</p>
+<h3>틀릴 수 있는 것</h3><p>말의 모양으로 찾기 때문에 놓치는 물음이 있어요. 12월 20일 주의 답을 무작위로 뽑아 읽어 보니, 되물었다고 센 50편은 모두 되묻는 말이었고, 되묻지 않았다고 센 50편에서는 1편을 놓쳤어요. 한 물건에 질문이 1개에서 12개뿐이라 횟수가 적은 칸은 다음 주에 순서가 바뀔 수 있어요. 피부 타입은 적어도 절반쯤 더 자세히 물었어요. 규칙과 시험은 <a href="${REPO}">코드</a>에 있어요.</p></section>
+${dropsHow({ left: data.left, again, shown: o.things, before: o.before, lastWeek: o.lastWeek }, week)}
 ${toldView(told, week)}${naverView(naver)}
 <section class="part" id="all"><h2>물건이 바뀌면 묻는 것도 달라요</h2><p>물건 ${o.things.length}가지를 갈래로 묶어 AI가 가장 많이 물은 것을 적었어요. ${weekTag(week)}</p>${kindsView(o.things, o.urlOf)}<p class="src">출처: <a href="${CATEGORY_URL}">GenRank.com 제품 질문</a></p></section>`,
   });
@@ -346,7 +353,7 @@ export const llmsText = ({ week, data, again, things, site }) => `# ${NAME}
 
 > AI가 추천한 물건 이름이 내 사정 한마디에 얼마나 떨어지는지 보여 주고, 사정을 먼저 적어 물어보게 만든 줄자. 출처: GenRank.com, ${weekLabel(week)}.
 
-조건 없이 물은 답의 이름 ${num(data.left.word.names)}개를, 같은 물건에 한마디를 더한 질문의 답에서 찾았습니다. 100개 중 ${per100(data.left.word)}개만 남았습니다. 같은 질문을 일주일 뒤에 그대로 하면 ${per100(again)}개, 말만 바꾸면 ${per100(data.left.plain)}개가 남습니다. 센 법과 한계: ${site}/how/
+내 사정을 적지 않은 질문의 답에서 이름 ${num(data.left.word.names)}개를 꺼내, 같은 물건에 한마디를 더한 질문의 답에서 찾았습니다. 100개 중 ${per100(data.left.word)}개만 남았습니다. 같은 질문을 일주일 뒤에 그대로 하면 ${per100(again)}개, 말만 바꾸면 ${per100(data.left.plain)}개가 남습니다. 센 법과 한계: ${site}/how/
 
 AI의 답 ${data.answers}편 중 ${data.asked}편이 사용자의 조건을 되물었습니다. 글의 앞 4분의 1에서 먼저 물은 답은 ${data.first.n}편, 글을 80% 넘게 쓴 뒤에 물은 답은 ${data.late}편입니다.
 
